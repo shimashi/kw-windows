@@ -196,8 +196,33 @@ else
     ## Install NovaBench silently
 
     Write-Host -f cyan "`n Download complete.  Begin installation of Novabench"
-    Start-Process "msiexec.exe" -ArgumentList "/i", "C:\novabench.msi", "/qn" -Wait
-    Write-Host -f white "`n Installation of Novabench is complete."
+----------------------
+
+    $installer = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i", "C:\novabench.msi", "/qn" -PassThru
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+    $spinner = @('|', '/', '-', '\')
+    $i = 0
+
+    while (-not $installer.HasExited) 
+    {
+        $spin = $spinner[$i % $spinner.Length]
+        $elapsed = $stopwatch.Elapsed.ToString('mm\:ss')
+        Write-Host -NoNewline "`r $spin Installing Novabench... Elapsed: $elapsed   "
+        $i++
+        Start-Sleep -Milliseconds 200
+    }
+
+    $stopwatch.Stop()
+    Write-Host "`r                                              `r" -NoNewline
+
+    if ($installer.ExitCode -eq 0) 
+    {
+        Write-Host -f white "`n Installation of Novabench is complete."
+    } 
+    else 
+    {
+        Write-Host -f yellow "`n Installation exited with code $($installer.ExitCode)."
+    }
 }
 
 # Place a shortcut on the Desktop to the Edit Power Plan Settings tab of Control Panel
