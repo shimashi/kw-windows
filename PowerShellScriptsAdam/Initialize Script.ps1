@@ -306,11 +306,18 @@ else {
     Write-Host -F Magenta "`n Your computer may be using a newer Intel Core or Core Ultra naming scheme, a Celeron/Pentium/Xeon chip, or a non-Intel processor.  Skip downloading Intel GPU drivers"
 }
 
-Write-Host -F White "`n The CPU name and generation are:`n"
+Write-Host -F White "`n The CPU name is " -NoNewline
+Write-Host -F Green "$CpuName"
+Write-Host -F White "`n The Intel CPU generation is " -NoNewline
+Write-Host -F Green "$IntelGen"
+
+and generation are:`n"
 [PSCustomObject]@{
     CpuName = $CpuName
     IntelGen = $IntelGen
 }
+
+
 
 
 Write-host -F White "`n Check if the graphics processor maps to Intel's processor graphics families"
