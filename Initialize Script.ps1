@@ -189,14 +189,40 @@ else
     
     ##Download Novabench
 
-    Write-Host -f cyan "`n Downloading Novabench from the Novabench CDN"
-    Invoke-WebRequest -Uri 'https://cdn.novabench.com/novabench.msi' -OutFile 'C:\novabench.msi'
+    Write-Host -f cyan "`n Downloading Novabench from the Novabench CDN, this may take awhile..."
+    ## This is the old download command
+    ##  Invoke-WebRequest -Uri 'https://cdn.novabench.com/novabench.msi' -OutFile 'C:\novabench.msi'
+
+    $uri = 'https://cdn.novabench.com/novabench.msi'
+    $outFile = 'C:\novabench.msi'
+
+    $job = Start-Job -ScriptBlock {
+        param($u, $o)
+        Invoke-WebRequest -Uri $u -OutFile $o
+    } -ArgumentList $uri, $outFile
+
+    $spinner = @('|', '/', '-', '\')
+    $i = 0
+
+    while ($job.State -eq 'Running') {
+        $sizeMb = if (Test-Path -LiteralPath $outFile) {
+            [Math]::Round((Get-Item -LiteralPath $outFile).Length / 1MB, 1)
+        } else { 0.0 }
+
+        $frame = $spinner[$i % $spinner.Length]
+        Write-Host "`r$frame Downloading NovaBench... ${sizeMb} MB" -NoNewline
+        $i++
+        Start-Sleep -Milliseconds 150
+    }
+
+    Write-Host ""
+    Receive-Job -Job $job
+    Remove-Job -Job $job
+
+    Write-Host -f cyan "`n Download of Novabench is complete.  Begin installation of Novabench"
 
     ## Install NovaBench silently
-
-    Write-Host -f cyan "`n Download complete.  Begin installation of Novabench"
-
-
+    
     $installer = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i", "C:\novabench.msi", "/qn" -PassThru
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $spinner = @('|', '/', '-', '\')
