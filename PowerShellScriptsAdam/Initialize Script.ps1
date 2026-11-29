@@ -290,6 +290,28 @@ $Model = $ComputerInfo.Model
     Model = $Model
 }
 
+
+## Determine what generation of Intel processor you have
+
+$CpuName = (Get-CimInstance -ClassName Win32_Processor | Select-Object -First 1).Name
+
+if ($CpuName -match '\bi[3579]-(\d{2})\d{3}') {
+    $IntelGen = [int]$matches[1]
+}
+elseif ($CpuName -match '\bi[3579]-(\d{1})\d{3}') {
+    $IntelGen = [int]$matches[1]
+}
+else {
+    $IntelGen = $null
+    Write-Host -F Magenta "`n Your computer may be using a newer Intel Core or Core Ultra naming scheme, a Celeron/Pentium/Xeon chip, or a non-Intel processor.  Skip downloading Intel GPU drivers"
+}
+
+[PSCustomObject]@{
+    CpuName = $CpuName
+    IntelGen = $IntelGen
+}
+
+
 Write-host -F White "`n Check if the graphics processor maps to Intel's processor graphics families"
 
 $IntelGraphicsFamily = (Get-CimInstance -ClassName Win32_VideoController |
@@ -309,7 +331,7 @@ else
 
 ## If the computer meets the multiple criteria for downloading specific Intel Graphics drivers, then download the drivers and install them
 
-if ($Make -eq 'Dell Inc.' -and $Model -eq 'Latitude 5590' -and $IntelGraphicsFamily -eq 'Intel(R) UHD Graphics 620') {
+if ($Make -eq 'Dell Inc.' -and $Model -eq 'Latitude 5590' -and $IntelGraphicsFamily -eq 'Intel(R) UHD Graphics 620' -and $IntelGen -ge 7 -and $IntelGen -le 10)  {
     $DownloadDir = 'C:\Temp\IntelDriver'
     New-Item -Path $DownloadDir -ItemType Directory -Force | Out-Null
     
