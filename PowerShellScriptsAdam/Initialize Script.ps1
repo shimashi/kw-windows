@@ -74,7 +74,7 @@ else
     C:\Windows\System32\OneDriveSetup.exe /uninstall
     Write-Host -f White "`n OneDrive has been removed."
 }
-
+Read-Host "pausing line 77"
 
 
 
@@ -196,7 +196,7 @@ else
     ## Install NovaBench silently
 
     Write-Host -f cyan "`n Download complete.  Begin installation of Novabench"
-----------------------
+
 
     $installer = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i", "C:\novabench.msi", "/qn" -PassThru
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -336,13 +336,12 @@ Write-Host -F Green "$CpuName"
 Write-Host -F White "`n The Intel CPU generation is " -NoNewline
 Write-Host -F Green "$IntelGen"
 
-and generation are:`n"
 [PSCustomObject]@{
     CpuName = $CpuName
     IntelGen = $IntelGen
 }
 
-
+Read-Host "pause line 344"
 
 
 Write-host -F White "`n Check if the graphics processor maps to Intel's processor graphics families"
@@ -357,6 +356,7 @@ if ($IntelGraphicsFamily)
     Write-Host -F Green  $IntelGraphicsFamily -NoNewline
     Write-host -F White " family of graphics processors `n"
 }
+
 else
 {
     Write-Host -F Cyan "`n This computer does not use a GPU that is part of the Intel graphics processor family"
