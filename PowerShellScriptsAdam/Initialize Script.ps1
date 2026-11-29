@@ -354,7 +354,33 @@ else {
     Write-host -F Magenta "Conditions for automatically downloading the Intel graphics driver were not met so we are skipping it. Make='$Make', Model='$Model', IntelGraphicsFamily='$IntelGraphicsFamily'"
 }
 
+Write-Host -F White "`n Check to see if you have an NVIDIA MX130 GPU.  If so, download the latest driver and install it"
 
+## Check for NVIDIA graphics drivers
+
+## Queriy Win32_VideoController using Get-CimInstance for a display adapter matching GeForce MX130.  This is for some Dell Latitude laptops in Nov 2026
+$gpu = Get-CimInstance -ClassName Win32_VideoController | Where-Object { $_.Name -like '*GeForce MX130*' } | Select-Object -First 1;
+ if ($gpu) 
+ {
+  
+  ## Windows reports NVIDIA driver versions in XX.XX.15.8278 format (where the last five digits stripped of dots map to 582.78).
+  ## Converting that parsed string to [version] lets PowerShell compare it accurately against [version]'582.78' instead of doing a string comparison.
+
+  $ver = [version](($gpu.DriverVersion -replace '\.', '').Substring(($gpu.DriverVersion -replace '\.', '').Length - 5).Insert(3, '.'));
+   if ($ver -lt [version]'582.78') 
+   { 
+    Write-Host -F White "`n This laptop needs to download the latest NVIDIA graphics drivers, which as of Nov 2026 is version 582.78"
+    $out = "$env:TEMP\582.78-notebook-win10-win11-64bit-international-dch-whql.exe"; 
+    
+    ## Download and run: If the MX130 GPU is present and its driver version is less than 582.78, Start-BitsTransfer downloads the installer to %TEMP% and Start-Process -Wait launches it and waits for the installer process to finish.
+    Write-Host -F White "`n Start downloading NVIDIA graphics drivers"
+    Start-BitsTransfer -Source "https://us.download.nvidia.com/Windows/582.78/582.78-notebook-win10-win11-64bit-international-dch-whql.exe" -Destination $out; 
+    
+    ## -ArgumentList -s is for an unattended install, with noreboot.  If you don't want reboot, then delete the -noreboot argument
+    Write-Host -F White "`n Start installing the NVIDIA graphics drivers.  You will need to reboot the computer then scripts are complete for this to kick in"
+    Start-Process -FilePath $out -Wait -ArgumentList -s -noreboot
+   }
+  } 
 
 ## Create folders on the Desktop with shortcuts to specific applications.  The folder names organize the shortcuts by application category
 
