@@ -403,7 +403,7 @@ $gpu = Get-CimInstance -ClassName Win32_VideoController | Where-Object { $_.Name
     
     ## -ArgumentList -s is for an unattended install, with noreboot.  If you don't want reboot, then delete the -noreboot argument
     Write-Host -F White "`n Start installing the NVIDIA graphics drivers.  You will need to reboot the computer then scripts are complete for this to kick in"
-    Start-Process -FilePath $out -Wait -ArgumentList -s -noreboot
+    Start-Process -FilePath $out -Wait -ArgumentList "-s -noreboot"
    }
   } 
 
