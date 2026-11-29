@@ -276,8 +276,53 @@ else
     Write-Host -f magenta "`n LibreOffice is not installed on this device."
 }
 
+## If the computer is a specific make of Dell, attempt to download the Intel graphics drivers and install them
+## This section is somewhat experimental as of Nov 2026
 
+Write-host -F White "`n Check the make and model of the laptop"
 
+$ComputerInfo = Get-CimInstance -ClassName Win32_ComputerSystem
+$Make  = $ComputerInfo.Manufacturer
+$Model = $ComputerInfo.Model
+
+[PSCustomObject]@{
+    Make  = $Make
+    Model = $Model
+}
+
+Write-host -F White "`n Check if the graphics processor maps to Intel's processor graphics families"
+
+$IntelGraphicsFamily = (Get-CimInstance -ClassName Win32_VideoController |
+    Where-Object { $_.AdapterCompatibility -like '*Intel*' -or $_.Name -like '*Intel*' } |
+    Select-Object -ExpandProperty Name -First 1)
+
+if ($IntelGraphicsFamily)
+{
+    Write-host -F White "`n This computer uses the " -NoNewline
+    Write-Host -F Green  $IntelGraphicsFamily -NoNewline
+    Write-host -F White " family of graphics processors `n"
+}
+else
+{
+    Write-Host -F Cyan "`n This computer does not use a GPU that is part of the Intel graphics processor family"
+}
+
+## If the computer meets the multiple criteria for downloading specific Intel Graphics drivers, then download the drivers and install them
+
+if ($Make -eq 'Dell Inc.' -and $Model -eq 'Latitude 5590' -and $IntelGraphicsFamily -eq 'Intel(R) UHD Graphics 620') {
+    $DownloadDir = 'C:\Temp\IntelDriver'
+    New-Item -Path $DownloadDir -ItemType Directory -Force | Out-Null
+    
+    ## Note, this is the very specific Intel graphics drivers URL as of 11/28/2026 for the Dell Latitude 5590 running the Intel(R) UHD Graphics 620 family of graphics processors 
+    $Url = 'https://downloadmirror.intel.com/929187/gfx_win_101.2145.exe'
+    $OutFile = Join-Path -Path $DownloadDir -ChildPath 'gfx_win_101.2145.exe'
+
+    Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing
+    Start-Process -FilePath $OutFile -Wait
+}
+else {
+    Write-host -F Magenta "Conditions for automatically downloading the Intel graphics driver were not met so we are skipping it. Make='$Make', Model='$Model', IntelGraphicsFamily='$IntelGraphicsFamily'"
+}
 
 
 
