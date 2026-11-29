@@ -189,7 +189,7 @@ else
     
     ##Download Novabench
 
-    Write-Host -f cyan "`n Downloading Novabench from the Novabench CDN, this may take awhile..."
+    Write-Host -f cyan "`n Downloading Novabench from the Novabench CDN, this may take awhile.  You will see multiple progress indicators. `n"
     ## This is the old download command
     ##  Invoke-WebRequest -Uri 'https://cdn.novabench.com/novabench.msi' -OutFile 'C:\novabench.msi'
 
@@ -219,7 +219,7 @@ else
     Receive-Job -Job $job
     Remove-Job -Job $job
 
-    Write-Host -f cyan "`n Download of Novabench is complete.  Begin installation of Novabench"
+    Write-Host -f cyan "`n Download of Novabench is complete.  Begin installation of Novabench."
 
     ## Install NovaBench silently
     
@@ -242,7 +242,7 @@ else
 
     if ($installer.ExitCode -eq 0) 
     {
-        Write-Host -f white "`n Installation of Novabench is complete."
+        Write-Host -f Green "`n Installation of Novabench is complete. `n"
     } 
     else 
     {
@@ -269,7 +269,7 @@ $Shortcut.IconLocation = "powercpl.dll,0"
 # Save the shortcut file to the desktop
 $Shortcut.Save()
 
-Write-Host -F white "Edit Power Plan shortcut created at: $ShortcutPath"
+Write-Host -F Green "You can now manually edit the Power Plan using the shortcut on the Desktop labeled Edit Power Plan.lnk"
 
 ## Now change the file view settings to show file extensions
 try {
@@ -278,8 +278,6 @@ try {
 } catch {
     Write-Host -F Magenta "Failed to make file extensions visible: $($_.Exception.Message)"
 }
-
-
 
 
 ## Now change the file view settings to show hidden files
@@ -329,16 +327,22 @@ else
 ## If the computer is a specific make of Dell, attempt to download the Intel graphics drivers and install them
 ## This section is somewhat experimental as of Nov 2026
 
-Write-host -F White "`n Check the make and model of the laptop"
+Write-host -F White "`n Begin download of Intel graphics drivers.  First we need to check the make and model of the CPU"
 
 $ComputerInfo = Get-CimInstance -ClassName Win32_ComputerSystem
 $Make  = $ComputerInfo.Manufacturer
 $Model = $ComputerInfo.Model
 
-[PSCustomObject]@{
-    Make  = $Make
-    Model = $Model
-}
+Write-Host -F White "`n The make of the laptop is " -NoNewline
+Write-Host -F Green "$Make"
+Write-Host -F White "`n The model is " -NoNewline
+Write-Host -F Green "$Model"
+
+
+#[PSCustomObject]@{
+#    Make  = $Make
+#    Model = $Model
+#}
 
 
 ## Determine what generation of Intel processor you have
