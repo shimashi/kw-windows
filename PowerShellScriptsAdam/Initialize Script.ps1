@@ -92,39 +92,6 @@ else
     start ms-settings:dateandtime
     }
 
-##  The next section is only necessary if we want this initialization script to run EVERY time the user boots up their system
-##  To do this, we need to verify that a shortcut to this script lives in their auto-startup folder C:\Users\User\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup
-
-#Write-host -f green "`n Check to see if a shortcut to the bootup bypass CMD script exists in this users startup folder."
-#if (Test-Path "C:\Users\$env:USERNAME\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\bootup_bypass_script.cmd - Shortcut.lnk") 
-#{
-#    Write-Host -f white "`n A shortcut to the bootup bypass script already exists in this users startup folder.  Proceeding with script"
-#} 
-#else 
-#{
-#    Write-Host -f cyan "`n A shortcut to the bootup bypass script does not exist in this users startup folder.  Creating a shortcut now"
-#    
-#    #define the path to the bypass script
-#    $targetPath = "C:\KindWorksScripts\bootup_bypass_script.cmd"
-#
-#    # Create a .lnk shortcut in the Startup folder
-#    $shortcutPath = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\bootup_bypass_script.cmd - Shortcut.lnk"
-    
-#    # Point the shortcut link to the bypass script.
-#    $WshShell = New-Object -ComObject WScript.Shell
-#    $shortcut = $WshShell.CreateShortcut($shortcutPath)
-#    $shortcut.TargetPath = $targetPath
-    
-#    # Now we have to define the properties of the shortcut itself
-    
-#    # Set the working directory of the shortcut to the bypass script's folder.
-#    $shortcut.WorkingDirectory = Split-Path $targetPath
-    
-#    # Use a normal window style (you can change this if needed).
-#    $shortcut.WindowStyle = 1
-#    $shortcut.Save()
-
-#}
 
 ## Place a shortcut to the script to install and update apps on the current user's Desktop
 ## This way, whenever a user wants to update all applications, they just need to run the script
