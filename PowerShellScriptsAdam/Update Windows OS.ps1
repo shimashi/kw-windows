@@ -1,5 +1,7 @@
-Write-Host -f Yellow "`n Starting the Windows OS Update script `n"
+## This script performs several Windows updates
+## It also updates firmware on your computer, including Intel ME firmware and primary and secondary EC GUIDs
 
+Write-Host -f Yellow "`n Starting the Windows OS Update script `n"
 
 ##  First remove all restrictions on script execution.  This only applies to the current PowerShell session, and script running permissions will go back to normal after the script finished.
 ##  Also suppresses confirmation prompts so the user doesn't have to click "yes to all" every time this script is run.
