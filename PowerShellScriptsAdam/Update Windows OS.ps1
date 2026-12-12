@@ -144,6 +144,7 @@ Read-Host "`n `n Press Enter to continue"
 
 try {
             Write-Host -F White "`n Run the Install-WindowsUpdate -MicrosoftUpdate -AcceptAll -AutoReboot command, this may take awhile"
+            Write-Host -F White "`n Your computer will automatically reboot when this command is complete"
             Install-WindowsUpdate -MicrosoftUpdate -AcceptAll -AutoReboot
             Write-Host -F Green "`n Install-WindowsUpdate -MicrosoftUpdate -AcceptAll -AutoReboot executed properly"
 
