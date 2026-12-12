@@ -6,6 +6,8 @@
 
 clear
 
+Write-Host -F White "`n Centering the window on the screen..."
+
 ##  Center the powershell window in the middle of the screen.
 ##  This is necessary so the PowerShell window will fit 
 Add-Type -AssemblyName System.Windows.Forms
@@ -30,7 +32,7 @@ clear
 
 
 
-Write-host -f Yellow "`n Start Initialization Script"
+Write-host -f Yellow "`n Starting the Initialization Script"
 
 ##  Remove all restrictions on script execution.  This only applies to the current PowerShell session, and script running permissions will go back to normal after the script finished.
 ##  Also suppresses confirmation prompts so the user doesn't have to click "yes to all" every time this script is run.
@@ -77,9 +79,7 @@ else
 
 
 
-## Set the Time Zone to the East Coast of the United States
-
-# Check to see if the time zone is already set to the East Coast
+## Set the Time Zone to the East Coast of the United States, and enable auto Davlight Saving Time option
 
 Write-host -f green "`n Check to see if the time zone is set to Eastern Time (US & Canada)."
 if ((Get-TimeZone).DisplayName -like "*Eastern Time (US & Canada)" ) 
@@ -88,10 +88,26 @@ if ((Get-TimeZone).DisplayName -like "*Eastern Time (US & Canada)" )
     } 
 else
     {
-    Write-Host -f cyan "`n You need to enter the time zone manually, and enable automatic time zone setting. Launching time zone settings now..."
-    start ms-settings:dateandtime
-    }
-
+    Write-Host -f cyan "`n This computer is not set the Eastern time zone.  Adjusting the time zone to be (UTC-05:00) Eastern Time (US & Canada)."
+    ##start ms-settings:dateandtime
+    Set-TimeZone -Id "Eastern Standard Time" -PassThru
+    Write-Host -F cyan "`n Checking to see if the time zone adjustment worked, andcomputer will automatically enable Daylight Saving Time... `n"
+    $tz = Get-TimeZone
+    $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation'
+    $dstDisabled = (Get-ItemProperty -Path $regPath -Name 'DynamicDaylightTimeDisabled' -ErrorAction SilentlyContinue).DynamicDaylightTimeDisabled
+    if (-not $tz.SupportsDaylightSavingTime -or $dstDisabled -eq 1) 
+        {
+            Set-TimeZone -Id "Eastern Standard Time" -PassThru
+            Write-Host -F Cyan "`n Daylight Saving Time adjustment is now enabled."
+        }
+    else 
+        {
+            Write-Host -F Cyan "`n Daylight Saving Time is already supported and enabled."
+        }
+    } # end initial else statement
+# Print out the time zone information again
+Write-Host -F White "`n Here is the current time zone information:"
+Get-TimeZone
 
 ## Place a shortcut to the script to install and update apps on the current user's Desktop
 ## This way, whenever a user wants to update all applications, they just need to run the script
