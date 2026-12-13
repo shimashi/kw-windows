@@ -1,8 +1,8 @@
 ﻿
 ## The Initialize Script configures several settings to prepare your computer for the installation of several applications
-## Once this is done running, you can run the InstallOrUpdate.ps1 script which will install several apps.
+## Once this is done running, you can run the UpdateApps.ps1 script which will only update several apps.
 ## You have to run this script in an administrative shell.  The bootup_bypass_script.cmd script takes care of that for the user.
-## Ideally, you would only need to run this script once.  However there is a commented-out section that will enable this script to run automatically upon startup of Windows each time.
+## Ideally, you would only need to run this script once.
 
 clear
 
@@ -308,7 +308,11 @@ else
 }
 
 ## Dell SupportAssist Installation ##
-## If the computer is a Dell, attempt to download the Dell SupportAssist application and install it
+## If the computer is a Dell, attempt to download the Dell SupportAssist application and install it.  Dell SupportAssist does the following:
+## Updates Dell Security Advisories
+## Updates OS recovery plugins
+## Updates the memory card reader drivers
+## Other data protection driver updates
 ## This section is somewhat experimental as of Dec 2026
 
 [CmdletBinding()]
