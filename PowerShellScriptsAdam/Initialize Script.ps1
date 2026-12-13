@@ -350,7 +350,7 @@ $logPath       = Join-Path -Path $WorkDir -ChildPath "SupportAssist_Install.log"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
 
 # 4. Download installer reliably
-Write-Host -F White "`n This computer is manufactured by Dell, so the Dell SupportAssist app will now be downloaded and instatlled"
+Write-Host -F White "`n This computer is manufactured by Dell, so the Dell SupportAssist app will now be downloaded and installed.  It is about 350MB in size."
 Write-Host -F White "`n Downloading Dell SupportAssist installer from $InstallerUrl..."
 Invoke-WebRequest -Uri $InstallerUrl -OutFile $installerPath -UseBasicParsing
 
