@@ -307,8 +307,81 @@ else
     Write-Host -f magenta "`n LibreOffice is not installed on this device."
 }
 
+## Dell SupportAssist Installation ##
+## If the computer is a Dell, attempt to download the Dell SupportAssist application and install it
+## This section is somewhat experimental as of Dec 2026
+
+[CmdletBinding()]
+param (
+    [string]$InstallerUrl = "https://downloads.dell.com/serviceability/catalog/SupportAssistBusinessInstaller.exe",
+    [string]$WorkDir = "C:\Temp\DellSupportAssist"
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+# 1. Confirm Administrator privileges
+$currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Error "This script must be run from an elevated (Administrator) PowerShell session."
+    exit 1
+}
+
+# 2. Check hardware manufacturer
+$computerSystem = Get-CimInstance -ClassName Win32_ComputerSystem
+$manufacturer   = $computerSystem.Manufacturer.Trim()
+Write-Host -F Green "`n The detected Manufacturer of this computer is: " -NoNewline
+Write-Host -F Cyan "$manufacturer"
+
+if ($manufacturer -notmatch "(?i)^Dell") {
+    Write-Host -F Magenta "`n This computer is not manufactured by Dell. Skipping the Dell SupportAssist installation."
+    exit 0
+}
+
+# 3. Prepare working directory and paths
+if (-not (Test-Path -Path $WorkDir)) {
+    New-Item -Path $WorkDir -ItemType Directory -Force | Out-Null
+}
+
+$installerPath = Join-Path -Path $WorkDir -ChildPath "SupportAssistInstaller.exe"
+$logPath       = Join-Path -Path $WorkDir -ChildPath "SupportAssist_Install.log"
+
+# Enforce TLS 1.2+ for modern HTTPS endpoints
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
+
+# 4. Download installer reliably
+Write-Host -F White "`n Downloading Dell SupportAssist installer from $InstallerUrl..."
+Invoke-WebRequest -Uri $InstallerUrl -OutFile $installerPath -UseBasicParsing
+
+if (-not (Test-Path -Path $installerPath) -or ((Get-Item $installerPath).Length -eq 0)) {
+    Write-Error "Download failed or produced an empty file at $installerPath."
+    exit 1
+}
+
+# 5. Execute silent installation and wait for completion
+# Dell installers commonly accept /S (or /s) for silent execution; log output is captured for troubleshooting.
+$installArgs = "/S"
+Write-Host -F White "`n Starting silent installation of Dell SupportAssist app (Log: $logPath)..."
+
+$process = Start-Process -FilePath $installerPath -ArgumentList $installArgs -Wait -PassThru -NoNewWindow
+$exitCode = $process.ExitCode
+
+switch ($exitCode) {
+    0 {
+        Write-Host -F White "Dell SupportAssist app installed successfully (Exit Code 0)."
+    }
+    3010 {
+        Write-Warning "Dell SupportAssist installed successfully, but a system reboot is required (Exit Code 3010)."
+    }
+    default {
+        Write-Error "Dell SupportAssist installation exited with code $exitCode. Check $logPath or Dell installer logs for details."
+        exit $exitCode
+    }
+}
+
+## Intel Graphics Driver Installation ##
 ## If the computer is a specific make of Dell, attempt to download the Intel graphics drivers and install them
-## This section is somewhat experimental as of Nov 2026
+
 
 Write-host -F White "`n Begin download of Intel graphics drivers.  First we need to check the make and model of the CPU"
 
