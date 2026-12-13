@@ -384,6 +384,78 @@ switch ($exitCode) {
     }
 }
 
+## Now we have to run supportassist and run a system scan and check for new Dell drivers
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$workDir   = "C:\Temp\SupportAssistScan"
+$saExePath = "C:\Program Files\Dell\SupportAssistAgent\bin\SupportAssist.exe"
+
+# 1. Verify Dell manufacturer
+$manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem).Manufacturer.Trim()
+Write-Output "Detected Manufacturer: $manufacturer"
+
+if ($manufacturer -notmatch "(?i)^Dell") {
+    Write-Output "Not a Dell workstation. Exiting without action."
+    exit 0
+}
+
+# 2. Verify SupportAssist CLI exists
+if (-not (Test-Path -Path $saExePath)) {
+    Write-Warning "SupportAssist.exe not found at '$saExePath'."
+    exit 1
+}
+
+if (-not (Test-Path -Path $workDir)) {
+    New-Item -Path $workDir -ItemType Directory -Force | Out-Null
+}
+
+# 3. Run scan and write XML output to $workDir
+Write-Output "Running SupportAssist driver/update scan..."
+$scanProc = Start-Process -FilePath $saExePath `
+    -ArgumentList "--driverscan --resultpath `"$workDir`"" `
+    -Wait -PassThru -NoNewWindow
+
+if ($scanProc.ExitCode -ne 0) {
+    Write-Error "SupportAssist scan exited with code $($scanProc.ExitCode)."
+    exit $scanProc.ExitCode
+}
+
+# 4. Inspect scan result XML to see if updates were discovered
+$latestReport = Get-ChildItem -Path $workDir -Filter "*DriverScanResult*.xml" -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+
+$updatesFound = $false
+if ($latestReport) {
+    [xml]$scanXml = Get-Content -Path $latestReport.FullName
+    # Inspect XML content/nodes for available updates; fallback to text check if schema varies
+    $rawXml = Get-Content -Path $latestReport.FullName -Raw
+    if ($scanXml.SelectNodes("//Update").Count -gt 0 -or $rawXml -match "<Update\b") {
+        $updatesFound = $true
+    }
+}
+else {
+    Write-Warning "No Dell Supportassist scan result XML found in '$workDir'. Proceeding to check/apply updates."
+    $updatesFound = $true
+}
+
+if (-not $updatesFound) {
+    Write-Output "Dell SupportAssist Scan completed: no software updates discovered. Nothing to install."
+    exit 0
+}
+
+# 5. Install discovered updates (SupportAssist CLI does not expose a dedicated no-reboot flag)
+Write-Host -F Green "`n Dell SupportAssist software updates detected. Starting SupportAssist update installation..."
+$installProc = Start-Process -FilePath $saExePath `
+    -ArgumentList "--driverupdate --resultpath `"$workDir`"" `
+    -Wait -PassThru -NoNewWindow
+
+Write-Host -F Green "`n SupportAssist update process finished with exit code: $($installProc.ExitCode)."
+exit $installProc.ExitCode
+## Done with Dell SupportAssist software installation and updates
+
 ## Intel Graphics Driver Installation ##
 ## If the computer is a specific make of Dell, attempt to download the Intel graphics drivers and install them
 
