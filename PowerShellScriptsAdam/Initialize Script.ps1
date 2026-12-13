@@ -502,6 +502,10 @@ $gpu = Get-CimInstance -ClassName Win32_VideoController | Where-Object { $_.Name
     Start-Process -FilePath $out -Wait -ArgumentList "-s -noreboot"
    }
   } 
+else
+{
+    Write-Host -F White "`n It appears as though this computer does not have an Nvidia graphics processor.  Skipping Nvidia GPU driver app download."
+}
 
 ## Create folders on the Desktop with shortcuts to specific applications.  The folder names organize the shortcuts by application category
 
