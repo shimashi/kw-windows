@@ -426,11 +426,6 @@ Write-Host -F Green "$CpuName"
 Write-Host -F White "`n The Intel CPU generation is " -NoNewline
 Write-Host -F Green "$IntelGen"
 
-[PSCustomObject]@{
-    CpuName = $CpuName
-    IntelGen = $IntelGen
-}
-
 Write-host -F White "`n Check if the graphics processor maps to Intel's processor graphics families"
 
 $IntelGraphicsFamily = (Get-CimInstance -ClassName Win32_VideoController |
@@ -451,7 +446,21 @@ else
 
 ## If the computer meets the multiple criteria for downloading specific Intel Graphics drivers, then download the drivers and install them
 
-if ($Make -eq 'Dell Inc.' -and $Model -eq 'Latitude 5590' -and $IntelGraphicsFamily -eq 'Intel(R) UHD Graphics 620' -and $IntelGen -ge 7 -and $IntelGen -le 10)  {
+## This is the old IF statement in case the one Gemini suggested on Dec 12th screws up
+##if ($Make -eq 'Dell Inc.' -and $Model -eq 'Latitude 5590' -and $IntelGraphicsFamily -eq 'Intel(R) UHD Graphics 620' -and $IntelGen -ge 7 -and $IntelGen -le 10)  
+
+## This is the new IF statement to identify if a computer can download the latest Intel graphics drivers
+## The goal here is to simply identify any Dell machine with a 7th–10th Gen Intel processor running Intel integrated graphics supported by 31.0.101.2145
+## Checking $Make, $IntelGen, and an Intel graphics prefix avoids havling to list all Dell models, because Win32_VideoController.Name strings vary
+
+if (
+    $Make -eq 'Dell Inc.' -and
+    $IntelGraphicsFamily -like 'Intel*' -and
+    $IntelGraphicsFamily -notlike '*Arc*' -and
+    $IntelGen -ge 7 -and
+    $IntelGen -le 10
+)
+{
     $DownloadDir = 'C:\Temp\IntelDriver'
     New-Item -Path $DownloadDir -ItemType Directory -Force | Out-Null
     
