@@ -369,7 +369,7 @@ $exitCode = $process.ExitCode
 
 switch ($exitCode) {
     0 {
-        Write-Host -F White "Dell SupportAssist app installed successfully (Exit Code 0)."
+        Write-Host -F Green "`n Dell SupportAssist app installed successfully.  Next step is checking for Intel graphics drivers. "
     }
     3010 {
         Write-Warning "Dell SupportAssist installed successfully, but a system reboot is required (Exit Code 3010)."
