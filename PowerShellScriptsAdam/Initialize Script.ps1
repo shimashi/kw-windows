@@ -315,11 +315,8 @@ else
 ## Other data protection driver updates
 ## This section is somewhat experimental as of Dec 2026
 
-[CmdletBinding()]
-param (
-    [string]$InstallerUrl = "https://downloads.dell.com/serviceability/catalog/SupportAssistBusinessInstaller.exe",
-    [string]$WorkDir = "C:\Temp\DellSupportAssist"
-)
+$InstallerUrl = "https://downloads.dell.com/serviceability/catalog/SupportAssistBusinessInstaller.exe"
+$WorkDir = "C:\Temp\DellSupportAssist"
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -454,6 +451,11 @@ $installProc = Start-Process -FilePath $saExePath `
 
 Write-Host -F Green "`n SupportAssist update process finished with exit code: $($installProc.ExitCode)."
 exit $installProc.ExitCode
+
+## Delete the SupportAssistBusinessInstaller.exe temporary exe file that was downloaded to install Dell SupportAssist
+Write-Host -F White "'n Deleting SupportAssistBusinessInstaller.exe in C:\Temp\DellSupportAssist "
+Remove-Item -Path "C:\Temp\DellSupportAssist" -Recurse -Force
+Write-Host -F Green "'n All files in C:\Temp\DellSupportAssist have been sucessfully deleted"
 ## Done with Dell SupportAssist software installation and updates
 
 ## Intel Graphics Driver Installation ##
