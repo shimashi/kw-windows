@@ -37,6 +37,7 @@ Write-host -f Yellow "`n Starting the Initialization Script"
 ##  Remove all restrictions on script execution.  This only applies to the current PowerShell session, and script running permissions will go back to normal after the script finished.
 ##  Also suppresses confirmation prompts so the user doesn't have to click "yes to all" every time this script is run.
 
+## If you are testing out this script on its own, on a computer that is relatively new, you may have to run the below command in order to get this script to actually run.
 Set-ExecutionPolicy Bypass -Scope Process -Force;
 
 
@@ -827,12 +828,13 @@ if (Test-Path $GithubfilePath) {
 }
 
 # Save a copy of the Windows license key in the C:\KindworksScripts folder
-Write-Host -F White "`n Save a copy of the Windows License key to C:\KindworksScripts\WindowsLicenseKey.txt"
+Write-Host -F White "`n Saving a copy of the Windows License key to C:\KindworksScripts\WindowsLicenseKey.txt"
 (Get-CimInstance -ClassName SoftwareLicensingService).OA3xOriginalProductKey > C:\KindworksScripts\WindowsLicenseKey.txt
+Write-Host -F Green "`n Windows License key successfully saved to C:\KindworksScripts\WindowsLicenseKey.txt `n"
 
 ## Give instructions on how to shift folders onto the left side of the Desktop if you want to clean up Desktop icons.
 ## Apparently these actions cannnot be performed programmatically
-Write-Host -F White "`n If you want to re-arrange the remaining icons, perform the following actions:"
+Write-Host -F White "`n If you want to re-arrange the remaining Desktop icons, perform the following actions:"
 Write-Host -F Cyan "`n `t Step 1: Right click on Desktop-> View -> " -NoNewline
 Write-Host -F Green " check " -NoNewline
 Write-Host -F Cyan " Auto Arrange icons"
