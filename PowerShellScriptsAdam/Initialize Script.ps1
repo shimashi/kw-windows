@@ -336,7 +336,6 @@ Write-Host -F Cyan "$manufacturer"
 
 if ($manufacturer -notmatch "(?i)^Dell") {
     Write-Host -F Magenta "`n This computer is not manufactured by Dell. Skipping the Dell SupportAssist installation."
-    exit 0
 }
 
 # 3. Prepare working directory and paths
@@ -356,8 +355,7 @@ Write-Host -F White "`n Downloading Dell SupportAssist installer from $Installer
 Invoke-WebRequest -Uri $InstallerUrl -OutFile $installerPath -UseBasicParsing
 
 if (-not (Test-Path -Path $installerPath) -or ((Get-Item $installerPath).Length -eq 0)) {
-    Write-Error "Download failed or produced an empty file at $installerPath."
-    exit 1
+    Write-Error "Dell SupportAssist Download failed or produced an empty file at $installerPath."
 }
 
 # 5. Execute silent installation and wait for completion
@@ -395,13 +393,11 @@ Write-Output "Detected Manufacturer: $manufacturer"
 
 if ($manufacturer -notmatch "(?i)^Dell") {
     Write-Output "Not a Dell workstation. Exiting without action."
-    exit 0
 }
 
 # 2. Verify SupportAssist CLI exists
 if (-not (Test-Path -Path $saExePath)) {
     Write-Warning "SupportAssist.exe not found at '$saExePath'."
-    exit 1
 }
 
 if (-not (Test-Path -Path $workDir)) {
@@ -416,7 +412,8 @@ $scanProc = Start-Process -FilePath $saExePath `
 
 if ($scanProc.ExitCode -ne 0) {
     Write-Error "SupportAssist scan exited with code $($scanProc.ExitCode)."
-    exit $scanProc.ExitCode
+    ## do we need this final line??
+    ## exit $scanProc.ExitCode
 }
 
 # 4. Inspect scan result XML to see if updates were discovered
@@ -440,7 +437,6 @@ else {
 
 if (-not $updatesFound) {
     Write-Output "Dell SupportAssist Scan completed: no software updates discovered. Nothing to install."
-    exit 0
 }
 
 # 5. Install discovered updates (SupportAssist CLI does not expose a dedicated no-reboot flag)
@@ -450,7 +446,7 @@ $installProc = Start-Process -FilePath $saExePath `
     -Wait -PassThru -NoNewWindow
 
 Write-Host -F Green "`n SupportAssist update process finished with exit code: $($installProc.ExitCode)."
-exit $installProc.ExitCode
+## exit $installProc.ExitCode
 
 ## Delete the SupportAssistBusinessInstaller.exe temporary exe file that was downloaded to install Dell SupportAssist
 Write-Host -F White "'n Deleting SupportAssistBusinessInstaller.exe in C:\Temp\DellSupportAssist "
