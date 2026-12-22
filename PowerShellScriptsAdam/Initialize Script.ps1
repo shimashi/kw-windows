@@ -112,6 +112,19 @@ Get-TimeZone
 ## Place a shortcut to the script to install and update apps on the current user's Desktop
 ## This way, whenever a user wants to update all applications, they just need to run the script
 
+Write-host -f Green "`n Checking to see if C:\KindWorksScripts already exists"
+if (Test-Path "C:\KindWorksScripts") 
+{
+    Write-Host -f white "`n The folder C:\KindWorksScripts already exists on this computer.  Proceeding with the rest of the script."
+} 
+else 
+{
+    Write-Host -f white "`n The folder C:\KindWorksScripts does not exist on this computer.  Creating it now."
+    mkdir C:\KindWorksScripts
+    
+}
+
+
 Write-host -f green "`n Check to see if a shortcut to the Update Apps CMD script exists on this users desktop."
 if (Test-Path "C:\Users\$env:USERNAME\Desktop\Update Apps.cmd.lnk") 
 {
@@ -120,7 +133,7 @@ if (Test-Path "C:\Users\$env:USERNAME\Desktop\Update Apps.cmd.lnk")
 else 
 {
     Write-Host -f cyan "`n A shortcut to the Update Apps CMD script does not exist on the users Desktop.  Creating a shortcut now"
-    
+
     #define the path to the update script
     $targetPath = "C:\KindWorksScripts\Update Apps.cmd"
 
@@ -338,7 +351,7 @@ Write-Host -F Cyan "$manufacturer"
 
 if ($manufacturer -notmatch "(?i)^Dell") {
     Write-Host -F Magenta "`n This computer is not manufactured by Dell. Skipping the Dell SupportAssist installation."
-    $SkipDellSupportAssist = True
+    [bool]$SkipDellSupportAssist = $true
 }
 
 ## The below code will only be run if the computer manufacturer is determined to be dell
@@ -511,7 +524,7 @@ Write-Host -F Green "$CpuName"
 Write-Host -F White "`n The Intel CPU generation is " -NoNewline
 Write-Host -F Green "$IntelGen"
 
-Write-host -F White "`n Check if the graphics processor maps to Intel's processor graphics families"
+Write-host -F White "`n Check if the graphics processor - GPU - maps to Intel's processor graphics families"
 
 $IntelGraphicsFamily = (Get-CimInstance -ClassName Win32_VideoController |
     Where-Object { $_.AdapterCompatibility -like '*Intel*' -or $_.Name -like '*Intel*' } |
@@ -526,7 +539,7 @@ if ($IntelGraphicsFamily)
 
 else
 {
-    Write-Host -F Cyan "`n This computer does not use a GPU that is part of the Intel graphics processor family"
+    Write-Host -F Magenta "`n This computer does not use a GPU that is part of the Intel graphics processor family `n"
 }
 
 ## If the computer meets the multiple criteria for downloading specific Intel Graphics drivers, then download the drivers and install them
@@ -556,9 +569,12 @@ if (
     Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing
     Start-Process -FilePath $OutFile -Wait
 }
-else {
-    Write-host -F Magenta "Conditions for automatically downloading the Intel graphics driver were not met so we are skipping it. Make='$Make', Model='$Model', IntelGraphicsFamily='$IntelGraphicsFamily'"
-}
+
+## These are just extra debug statements for Intel Graphics driver checking
+##else {
+##    Write-host -F Magenta "`n Conditions for automatically downloading the Intel graphics driver were not met so we are skipping it."
+##    Write-host -F Magenta "`n Make='$Make', Model='$Model', IntelGraphicsFamily='$IntelGraphicsFamily'"
+##}
 
 Write-Host -F White "`n Check to see if you have an NVIDIA MX130 GPU.  If so, download the latest driver and install it"
 
@@ -589,7 +605,7 @@ $gpu = Get-CimInstance -ClassName Win32_VideoController | Where-Object { $_.Name
   } 
 else
 {
-    Write-Host -F White "`n It appears as though this computer does not have an Nvidia graphics processor.  Skipping Nvidia GPU driver app download."
+    Write-Host -F Magenta "`n It appears as though this computer does not have an Nvidia graphics processor.  Skipping Nvidia GPU driver app download. `n"
 }
 
 ## Create folders on the Desktop with shortcuts to specific applications.  The folder names organize the shortcuts by application category
@@ -641,7 +657,7 @@ $Shortcut.Description = "Zoom"
 $Shortcut.WindowStyle = 1
 $Shortcut.Save()
 
-Write-host -f Yellow "`n End shortcut creation for INTERNET folder.  They were created in $ShortcutFolder"
+Write-host -f Yellow "`n Finished creating the INTERNET folder on the Desktop.  Thee foler is located here: $ShortcutFolder"
 
 ## Create shortcuts for all apps in the OFFICE category
 
@@ -744,10 +760,11 @@ $Shortcut.WindowStyle = 1
 $Shortcut.Save()
 
 
-Write-host -f Yellow "`n End shortcut creation for OFFICE folder.  They were created in $ShortcutFolder"
+Write-host -f Yellow "`n Finished creating shortcuts for the OFFICE folder on the Desktop.  The folder is located here: $ShortcutFolder"
 
 ## Let's delete the extra shortcut links off of the Desktop
-
+Write-host -f White "`n Cleaning up icons off the Desktop... `n"
+ 
 # Directories to clean.  We need two directories becasue some links are located in the \Users\Public\Desktop folder becasue that allows all users on a computer to use the application
 $desktopPaths = @(
     "$env:USERPROFILE\Desktop",
@@ -810,6 +827,7 @@ if (Test-Path $GithubfilePath) {
 }
 
 # Save a copy of the Windows license key in the C:\KindworksScripts folder
+Write-Host -F White "`n Save a copy of the Windows License key to C:\KindworksScripts\WindowsLicenseKey.txt"
 (Get-CimInstance -ClassName SoftwareLicensingService).OA3xOriginalProductKey > C:\KindworksScripts\WindowsLicenseKey.txt
 
 ## Give instructions on how to shift folders onto the left side of the Desktop if you want to clean up Desktop icons.
@@ -822,10 +840,12 @@ Write-Host -F Cyan "`n `t Step 2: Right click on Desktop-> View -> " -NoNewline
 Write-Host -F Magenta " uncheck " -NoNewline
 Write-Host -F Cyan " Auto Arrange icons"
 Write-Host -F White "`n You should see the Desktop folders moved over to the far left side of the screen`n "
-Read-Host "`n `n Press Enter to continue"
+
 
 ## Let's set the execution policy back to restricted to prevent the user from running unsigned scripts in the future
 set-executionpolicy restricted -Scope Process -Force;
-Write-Host -F White "`n Windows Execution Policy has been set to $(Get-ExecutionPolicy)"
+Write-Host -F White "`n Setting the Windows Execution Policy back to $(Get-ExecutionPolicy)"
 
 write-host -F Yellow "`nEnd of the Initialization Script.`n`n"
+
+Read-Host "`n `n Press Enter to continue"
