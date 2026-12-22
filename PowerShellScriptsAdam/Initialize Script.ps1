@@ -315,6 +315,8 @@ else
 ## Other data protection driver updates
 ## This section is somewhat experimental as of Dec 2026
 
+Write-Host -f White "`n Moving on to Dell Support Assist application checking..."
+
 $InstallerUrl = "https://downloads.dell.com/serviceability/catalog/SupportAssistBusinessInstaller.exe"
 $WorkDir = "C:\Temp\DellSupportAssist"
 
@@ -325,7 +327,7 @@ $ErrorActionPreference = "Stop"
 $currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Write-Error "This script must be run from an elevated (Administrator) PowerShell session."
-    exit 1
+    Write-Host -F Magenta "`n The script thinks it is not running in an elevated priviledge manner, that is unusual"
 }
 
 # 2. Check hardware manufacturer
@@ -336,123 +338,143 @@ Write-Host -F Cyan "$manufacturer"
 
 if ($manufacturer -notmatch "(?i)^Dell") {
     Write-Host -F Magenta "`n This computer is not manufactured by Dell. Skipping the Dell SupportAssist installation."
+    $SkipDellSupportAssist = True
 }
 
-# 3. Prepare working directory and paths
-if (-not (Test-Path -Path $WorkDir)) {
-    New-Item -Path $WorkDir -ItemType Directory -Force | Out-Null
-}
+## The below code will only be run if the computer manufacturer is determined to be dell
+else
+    {
 
-$installerPath = Join-Path -Path $WorkDir -ChildPath "SupportAssistInstaller.exe"
-$logPath       = Join-Path -Path $WorkDir -ChildPath "SupportAssist_Install.log"
+    Write-Host -F White "`n Since this is a Dell computer, proceeding with the Dell SupportAssist application download and installation"
 
-# Enforce TLS 1.2+ for modern HTTPS endpoints
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
-
-# 4. Download installer reliably
-Write-Host -F White "`n This computer is manufactured by Dell, so the Dell SupportAssist app will now be downloaded and installed.  It is about 350MB in size."
-Write-Host -F White "`n Downloading Dell SupportAssist installer from $InstallerUrl..."
-Invoke-WebRequest -Uri $InstallerUrl -OutFile $installerPath -UseBasicParsing
-
-if (-not (Test-Path -Path $installerPath) -or ((Get-Item $installerPath).Length -eq 0)) {
-    Write-Error "Dell SupportAssist Download failed or produced an empty file at $installerPath."
-}
-
-# 5. Execute silent installation and wait for completion
-# Dell installers commonly accept /S (or /s) for silent execution; log output is captured for troubleshooting.
-$installArgs = "/S"
-Write-Host -F White "`n Starting silent installation of Dell SupportAssist app (Log: $logPath)..."
-
-$process = Start-Process -FilePath $installerPath -ArgumentList $installArgs -Wait -PassThru -NoNewWindow
-$exitCode = $process.ExitCode
-
-switch ($exitCode) {
-    0 {
-        Write-Host -F Green "`n Dell SupportAssist app installed successfully.  Next step is checking for Intel graphics drivers. "
+    # 3. Prepare working directory and paths
+    if (-not (Test-Path -Path $WorkDir)) {
+        New-Item -Path $WorkDir -ItemType Directory -Force | Out-Null
     }
-    3010 {
-        Write-Warning "Dell SupportAssist installed successfully, but a system reboot is required (Exit Code 3010)."
+
+    $installerPath = Join-Path -Path $WorkDir -ChildPath "SupportAssistInstaller.exe"
+    $logPath       = Join-Path -Path $WorkDir -ChildPath "SupportAssist_Install.log"
+
+    # Enforce TLS 1.2+ for modern HTTPS endpoints
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
+
+    # 4. Download installer reliably
+    Write-Host -F White "`n Dell SupportAssist app will now be downloaded.  It is about 350MB in size.  This may take awhile."
+    Write-Host -F White "`n Downloading Dell SupportAssist installer from $InstallerUrl..."
+    Invoke-WebRequest -Uri $InstallerUrl -OutFile $installerPath -UseBasicParsing
+
+
+    ## Test to see if the Dell SupportAssist application failed to download properly
+    if (-not (Test-Path -Path $installerPath) -or ((Get-Item $installerPath).Length -eq 0)) 
+    {
+        Write-Error "Dell SupportAssist Download failed or produced an empty file at $installerPath."
+        Write-Host -R Magenta "`n The Dell SupportAssist application failed to download, or downloaded an empty file"
     }
-    default {
-        Write-Error "Dell SupportAssist installation exited with code $exitCode. Check $logPath or Dell installer logs for details."
-        exit $exitCode
-    }
-}
 
-## Now we have to run supportassist and run a system scan and check for new Dell drivers
+    ## Run this code only if the SupportAssistant downloaded sucessfully
+    else
+    {
 
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
+        # 5. Execute silent installation and wait for completion
+        # Dell installers commonly accept /S (or /s) for silent execution; log output is captured for troubleshooting.
+        $installArgs = "/S"
+        Write-Host -F White "`n Starting silent installation of Dell SupportAssist app (Log: $logPath)..."
 
-$workDir   = "C:\Temp\SupportAssistScan"
-$saExePath = "C:\Program Files\Dell\SupportAssistAgent\bin\SupportAssist.exe"
+        $process = Start-Process -FilePath $installerPath -ArgumentList $installArgs -Wait -PassThru -NoNewWindow
+        $exitCode = $process.ExitCode
 
-# 1. Verify Dell manufacturer
-$manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem).Manufacturer.Trim()
-Write-Output "Detected Manufacturer: $manufacturer"
+        switch ($exitCode) {
+            0 {
+                Write-Host -F Green "`n Dell SupportAssist app installed successfully.  Next step is checking for Intel graphics drivers. "
+            }
+            3010 {
+                Write-Warning "Dell SupportAssist installed successfully, but a system reboot is required (Exit Code 3010)."
+            }
+            default {
+                Write-Error "Dell SupportAssist installation exited with code $exitCode. Check $logPath or Dell installer logs for details."
+                exit $exitCode
+            }
+        }
 
-if ($manufacturer -notmatch "(?i)^Dell") {
-    Write-Output "Not a Dell workstation. Exiting without action."
-}
+        ## Now we have to run supportassist and run a system scan and check for new Dell drivers
 
-# 2. Verify SupportAssist CLI exists
-if (-not (Test-Path -Path $saExePath)) {
-    Write-Warning "SupportAssist.exe not found at '$saExePath'."
-}
+        Set-StrictMode -Version Latest
+        $ErrorActionPreference = "Stop"
 
-if (-not (Test-Path -Path $workDir)) {
-    New-Item -Path $workDir -ItemType Directory -Force | Out-Null
-}
+        $workDir   = "C:\Temp\SupportAssistScan"
+        $saExePath = "C:\Program Files\Dell\SupportAssistAgent\bin\SupportAssist.exe"
 
-# 3. Run scan and write XML output to $workDir
-Write-Output "Running SupportAssist driver/update scan..."
-$scanProc = Start-Process -FilePath $saExePath `
-    -ArgumentList "--driverscan --resultpath `"$workDir`"" `
-    -Wait -PassThru -NoNewWindow
+        # 1. Verify Dell manufacturer
+        $manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem).Manufacturer.Trim()
+        Write-Output "Detected Manufacturer: $manufacturer"
 
-if ($scanProc.ExitCode -ne 0) {
-    Write-Error "SupportAssist scan exited with code $($scanProc.ExitCode)."
-    ## do we need this final line??
-    ## exit $scanProc.ExitCode
-}
+        if ($manufacturer -notmatch "(?i)^Dell") {
+            Write-Output "Not a Dell workstation. Exiting without action."
+        }
 
-# 4. Inspect scan result XML to see if updates were discovered
-$latestReport = Get-ChildItem -Path $workDir -Filter "*DriverScanResult*.xml" -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending |
-    Select-Object -First 1
+        # 2. Verify SupportAssist CLI exists
+        if (-not (Test-Path -Path $saExePath)) {
+            Write-Warning "SupportAssist.exe not found at '$saExePath'."
+        }
 
-$updatesFound = $false
-if ($latestReport) {
-    [xml]$scanXml = Get-Content -Path $latestReport.FullName
-    # Inspect XML content/nodes for available updates; fallback to text check if schema varies
-    $rawXml = Get-Content -Path $latestReport.FullName -Raw
-    if ($scanXml.SelectNodes("//Update").Count -gt 0 -or $rawXml -match "<Update\b") {
-        $updatesFound = $true
-    }
-}
-else {
-    Write-Warning "No Dell Supportassist scan result XML found in '$workDir'. Proceeding to check/apply updates."
-    $updatesFound = $true
-}
+        if (-not (Test-Path -Path $workDir)) {
+            New-Item -Path $workDir -ItemType Directory -Force | Out-Null
+        }
 
-if (-not $updatesFound) {
-    Write-Output "Dell SupportAssist Scan completed: no software updates discovered. Nothing to install."
-}
+        # 3. Run scan and write XML output to $workDir
+        Write-Output "Running SupportAssist driver/update scan..."
+        $scanProc = Start-Process -FilePath $saExePath `
+            -ArgumentList "--driverscan --resultpath `"$workDir`"" `
+            -Wait -PassThru -NoNewWindow
 
-# 5. Install discovered updates (SupportAssist CLI does not expose a dedicated no-reboot flag)
-Write-Host -F Green "`n Dell SupportAssist software updates detected. Starting SupportAssist update installation..."
-$installProc = Start-Process -FilePath $saExePath `
-    -ArgumentList "--driverupdate --resultpath `"$workDir`"" `
-    -Wait -PassThru -NoNewWindow
+        if ($scanProc.ExitCode -ne 0) {
+            Write-Error "SupportAssist scan exited with code $($scanProc.ExitCode)."
+            ## do we need this final line??
+            ## exit $scanProc.ExitCode
+        }
 
-Write-Host -F Green "`n SupportAssist update process finished with exit code: $($installProc.ExitCode)."
-## exit $installProc.ExitCode
+        # 4. Inspect scan result XML to see if updates were discovered
+        $latestReport = Get-ChildItem -Path $workDir -Filter "*DriverScanResult*.xml" -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
 
-## Delete the SupportAssistBusinessInstaller.exe temporary exe file that was downloaded to install Dell SupportAssist
-Write-Host -F White "'n Deleting SupportAssistBusinessInstaller.exe in C:\Temp\DellSupportAssist "
-Remove-Item -Path "C:\Temp\DellSupportAssist" -Recurse -Force
-Write-Host -F Green "'n All files in C:\Temp\DellSupportAssist have been sucessfully deleted"
-## Done with Dell SupportAssist software installation and updates
+        $updatesFound = $false
+        if ($latestReport) {
+            [xml]$scanXml = Get-Content -Path $latestReport.FullName
+            # Inspect XML content/nodes for available updates; fallback to text check if schema varies
+            $rawXml = Get-Content -Path $latestReport.FullName -Raw
+            if ($scanXml.SelectNodes("//Update").Count -gt 0 -or $rawXml -match "<Update\b") {
+                $updatesFound = $true
+            }
+        }
+        else {
+            Write-Warning "No Dell Supportassist scan result XML found in '$workDir'. Proceeding to check/apply updates."
+            $updatesFound = $true
+        }
+
+        if (-not $updatesFound) {
+            Write-Output "Dell SupportAssist Scan completed: no software updates discovered. Nothing to install."
+        }
+
+        # 5. Install discovered updates (SupportAssist CLI does not expose a dedicated no-reboot flag)
+        Write-Host -F Green "`n Dell SupportAssist software updates detected. Starting SupportAssist update installation..."
+        $installProc = Start-Process -FilePath $saExePath `
+            -ArgumentList "--driverupdate --resultpath `"$workDir`"" `
+            -Wait -PassThru -NoNewWindow
+
+        Write-Host -F Green "`n SupportAssist update process finished with exit code: $($installProc.ExitCode)."
+        ## exit $installProc.ExitCode
+
+        ## Delete the SupportAssistBusinessInstaller.exe temporary exe file that was downloaded to install Dell SupportAssist
+        Write-Host -F White "'n Deleting SupportAssistBusinessInstaller.exe in C:\Temp\DellSupportAssist "
+        Remove-Item -Path "C:\Temp\DellSupportAssist" -Recurse -Force
+        Write-Host -F Green "'n All files in C:\Temp\DellSupportAssist have been sucessfully deleted"
+        ## Done with Dell SupportAssist software installation and updates
+
+    }## End else statement - run this code only if the SupportAssist downloaded sucessfully
+
+} ## End Else statement  - the above code in the else statement will only run if the manufacturer is Dell
+
 
 ## Intel Graphics Driver Installation ##
 ## If the computer is a specific make of Dell, attempt to download the Intel graphics drivers and install them
@@ -468,13 +490,6 @@ Write-Host -F White "`n The make of the laptop is " -NoNewline
 Write-Host -F Green "$Make"
 Write-Host -F White "`n The model is " -NoNewline
 Write-Host -F Green "$Model"
-
-
-#[PSCustomObject]@{
-#    Make  = $Make
-#    Model = $Model
-#}
-
 
 ## Determine what generation of Intel processor you have
 
