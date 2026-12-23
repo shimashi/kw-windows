@@ -293,23 +293,7 @@ try {
     Write-Host -F Magenta "Failed to make hidden files visible in Windows File Explorer: $($_.Exception.Message)"
 }
 
-
-## Force a restart of file explorer to see the last few settings take affect.  This command may pop up a file explorer window.
-
-
-## Close File Explorer windows cleanly via COM.  This avoids having to use the Stop-Process command, which sucked.
-
-## We want to close open File Explorer windows without killing PowerShell shell
-## So we are starting a new File Explorer and then immediately killing the object.
-
-Write-Host -F White "`n Refreshing File Explorer to kick in the new File Explorer settings we just made"
-$shell = New-Object -ComObject Shell.Application
-@($shell.Windows()) | ForEach-Object { $_.Quit() }
-Write-Host -F White "`n You should no longer see any File Explorer windows open, but hidden files and file extensions should now be visible"
-
-## Old original code that put a file explorer window on the screen that blocked everything
-## Stop-Process -Name explorer -Force
-## Start-Process explorer.exe
+## We will force a restart of file explorer later, in the Bootup Bypass script, to see the last few settings take affect.  This is becasue we want to avoid starting Explorer.exe in admin mode.
 
 Write-Host -f white "`n Checking to see if LibreOffice is installed."
 
@@ -876,6 +860,6 @@ Write-Host -F White "`n You should see the Desktop folders moved over to the far
 set-executionpolicy restricted -Scope Process -Force;
 Write-Host -F White "`n Setting the Windows Execution Policy back to $(Get-ExecutionPolicy)"
 
-write-host -F Yellow "`nEnd of the Initialization Script.`n`n"
-
-Read-Host "`n `n Press Enter to continue.  This window will close and you will see your Desktop refresh to update setting changes made in this script."
+write-host -F Yellow "`n End of the Initialization Script.`n`n"
+write-host -F Yellow "`n This window will close and you will see your Desktop refresh to update setting changes made in this script."
+Read-Host "`n `n Press Enter to continue.  "
