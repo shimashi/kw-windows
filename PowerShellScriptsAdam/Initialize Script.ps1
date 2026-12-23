@@ -572,7 +572,7 @@ else
 ##if ($Make -eq 'Dell Inc.' -and $Model -eq 'Latitude 5590' -and $IntelGraphicsFamily -eq 'Intel(R) UHD Graphics 620' -and $IntelGen -ge 7 -and $IntelGen -le 10)  
 
 ## This is the new IF statement to identify if a computer can download the latest Intel graphics drivers
-## The goal here is to simply identify any Dell machine with a 7th–10th Gen Intel processor running Intel integrated graphics supported by 31.0.101.2145
+## The goal here is to simply identify any Dell machine with a 7thâ€“10th Gen Intel processor running Intel integrated graphics supported by 31.0.101.2145
 ## Checking $Make, $IntelGen, and an Intel graphics prefix avoids havling to list all Dell models, because Win32_VideoController.Name strings vary
 
 if (
@@ -878,4 +878,4 @@ Write-Host -F White "`n Setting the Windows Execution Policy back to $(Get-Execu
 
 write-host -F Yellow "`nEnd of the Initialization Script.`n`n"
 
-Read-Host "`n `n Press Enter to continue"
+Read-Host "`n `n Press Enter to continue.  This window will close and you will see your Desktop refresh to update setting changes made in this script."

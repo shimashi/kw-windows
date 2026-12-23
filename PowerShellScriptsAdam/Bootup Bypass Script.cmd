@@ -36,7 +36,15 @@ Echo.
 Echo The upcoming command also runs the PowerShell script "C:\KindWorksScripts\Initialize Script.ps1" to configure first-time-use settings
 Echo. 
 
+
 powershell -Command "Start-Process PowerShell -ArgumentList '-ExecutionPolicy','Bypass','-File','\"C:\KindWorksScripts\Initialize Script.ps1"' -Verb RunAs"
+
+
+
+
+powershell -NoProfile -Command "Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-NoExit','-ExecutionPolicy','Bypass','-File','\"C:\KindWorksScripts\Initialize Script.ps1\"'"
+
+
 
 
 @echo off
@@ -58,6 +66,13 @@ if exist "%GithubfilePath%" (
     echo Deleting the InstallScripts.zip file off the Desktop
     del /f /q "%GithubfilePath%"
 )
+
+REM close all open File Explorer windows and reset the Desktop
+@echo off
+Echo Closing all File Explorer windows and refreshing the desktop and taskbar
+Echo.
+
+taskkill /f /im explorer.exe >nul 2>&1 & start "" explorer.exe
 
 @echo off
 Echo The Bootup Bypass Script is complete
