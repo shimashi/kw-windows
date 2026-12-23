@@ -1,4 +1,4 @@
-﻿
+
 ## The Initialize Script configures several settings to prepare your computer for the installation of several applications
 ## Once this is done running, you can run the UpdateApps.ps1 script which will only update several apps.
 ## You have to run this script in an administrative shell.  The bootup_bypass_script.cmd script takes care of that for the user.
@@ -45,15 +45,15 @@ Set-ExecutionPolicy Bypass -Scope Process -Force;
 
 ## Check to see if Chocolatey is installed, and if not, install it
 
-Write-host -f Green "`n Checking to see if Chocolately is already installed on this computer"
+Write-host -f White "`n Checking to see if Chocolately is already installed on this computer"
 if (Test-Path "C:\ProgramData\chocolatey\bin\choco.exe") 
 {
-    Write-Host -f white "`n Chocolatey is already installed on this computer.  Proceeding with the rest of the script."
+    Write-Host -f Green "`n Chocolatey is already installed on this computer.  Proceeding with the rest of the script."
 } 
 else 
 {
-    Write-Host -f white "`n Chocolately is not already installed.  Installing it now"
-    write-host -f White "`n Run commands needed to prepare to use Chocolatey"
+    Write-Host -f cyan "`n Chocolately is not already installed.  Installing it now"
+    write-host -f cyan "`n Running commands needed to prepare to use Chocolatey"
     [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
 }
 
@@ -64,46 +64,47 @@ else
 
 ## Check to see if OneDrive is uninstalled.  If it is installed, then run the command to remove it.
 
-Write-host -f green "`n Check to see if Microsoft OneDrive is installed, and if it is, remove it."
+Write-host -f White "`n Check to see if Microsoft OneDrive is installed, and if it is, remove it."
 If (Get-AppxPackage -Name "*OneDrive*")
 {
-    Write-Host -f White "`n OneDrive does not need to be removed... proceeding with script"
+    Write-Host -f Green "`n OneDrive does not need to be removed... proceeding with script"
 }
+
 else
 {
     ## This will run if OneDrive is already installed.  It will remove OneDrive.
 
-    Write-Host -f green "`n OneDrive is present and needs to be uninstalled... Accept any UAC prompts about OneDrive to remove it"
+    Write-Host -f cyan "`n OneDrive is present and needs to be uninstalled... Accept any UAC prompts about OneDrive to remove it"
     C:\Windows\System32\OneDriveSetup.exe /uninstall
-    Write-Host -f White "`n OneDrive has been removed."
+    Write-Host -f Green "`n OneDrive has been sucessfully removed."
 }
 
 
 
 ## Set the Time Zone to the East Coast of the United States, and enable auto Davlight Saving Time option
 
-Write-host -f green "`n Check to see if the time zone is set to Eastern Time (US & Canada)."
+Write-host -f White "`n Check to see if the time zone is set to Eastern Time (US & Canada)."
 if ((Get-TimeZone).DisplayName -like "*Eastern Time (US & Canada)" ) 
     {
-        Write-Host -f white "`n The time zone is already set to the Eastern Time (US & Canada).  Proceeding with script"
+        Write-Host -f Green "`n The time zone is already set to the Eastern Time (US & Canada).  Proceeding with script"
     } 
 else
     {
     Write-Host -f cyan "`n This computer is not set the Eastern time zone.  Adjusting the time zone to be (UTC-05:00) Eastern Time (US & Canada)."
     ##start ms-settings:dateandtime
     Set-TimeZone -Id "Eastern Standard Time" -PassThru
-    Write-Host -F cyan "`n Checking to see if the time zone adjustment worked, andcomputer will automatically enable Daylight Saving Time... `n"
+    Write-Host -F White "`n Checking to see if the time zone adjustment worked, andcomputer will automatically enable Daylight Saving Time... `n"
     $tz = Get-TimeZone
     $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation'
     $dstDisabled = (Get-ItemProperty -Path $regPath -Name 'DynamicDaylightTimeDisabled' -ErrorAction SilentlyContinue).DynamicDaylightTimeDisabled
     if (-not $tz.SupportsDaylightSavingTime -or $dstDisabled -eq 1) 
         {
             Set-TimeZone -Id "Eastern Standard Time" -PassThru
-            Write-Host -F Cyan "`n Daylight Saving Time adjustment is now enabled."
+            Write-Host -F Green "`n Daylight Saving Time adjustment is now enabled."
         }
     else 
         {
-            Write-Host -F Cyan "`n Daylight Saving Time is already supported and enabled."
+            Write-Host -F Green "`n Daylight Saving Time is already supported and enabled."
         }
     } # end initial else statement
 # Print out the time zone information again
@@ -113,23 +114,22 @@ Get-TimeZone
 ## Place a shortcut to the script to install and update apps on the current user's Desktop
 ## This way, whenever a user wants to update all applications, they just need to run the script
 
-Write-host -f Green "`n Checking to see if C:\KindWorksScripts already exists"
+Write-host -f White "`n Checking to see if C:\KindWorksScripts already exists"
 if (Test-Path "C:\KindWorksScripts") 
 {
-    Write-Host -f white "`n The folder C:\KindWorksScripts already exists on this computer.  Proceeding with the rest of the script."
+    Write-Host -f Green "`n The folder C:\KindWorksScripts already exists on this computer.  Proceeding with the rest of the script."
 } 
 else 
 {
-    Write-Host -f white "`n The folder C:\KindWorksScripts does not exist on this computer.  Creating it now."
+    Write-Host -f Cyan "`n The folder C:\KindWorksScripts does not exist on this computer.  Creating it now."
     mkdir C:\KindWorksScripts
-    
 }
 
 
-Write-host -f green "`n Check to see if a shortcut to the Update Apps CMD script exists on this users desktop."
+Write-host -f White "`n Check to see if a shortcut to the Update Apps CMD script exists on this users desktop."
 if (Test-Path "C:\Users\$env:USERNAME\Desktop\Update Apps.cmd.lnk") 
 {
-    Write-Host -f white "`n A shortcut to the Update Apps CMD script already exists on the users Desktop.  Proceeding with script"
+    Write-Host -f Green "`n A shortcut to the Update Apps CMD script already exists on the users Desktop.  Proceeding with script"
 } 
 else 
 {
@@ -167,7 +167,7 @@ $applications=@("firefox","libreoffice-fresh", "zoom")
 
 foreach ($application in $applications) {
     Write-host -f Yellow "`n`n$application `n"
-    Write-host -f Green "`n Checking to make sure you're on the latest version of $application by checking for an upgrade `n"
+    Write-host -f White "`n Checking to make sure you're on the latest version of $application by checking for an upgrade `n"
     choco upgrade $application -y
     Write-host -f Green "`n $application upgrade completed"
 }
@@ -178,15 +178,16 @@ foreach ($application in $applications) {
 Write-host -f Yellow "`n Novabench `n"
 if (Test-Path "C:\Program Files\Novabench\Novabench.exe") 
 {
-    Write-Host -f white "`n Novabench has already been installed. `n"
+    Write-Host -f Green "`n Novabench has already been installed. `n"
 } 
 else 
 {
-    Write-Host -f green "`n Novabench has not been installed.  Installing it now"
+    Write-Host -f cyan "`n Novabench has not been installed.  Installing it now"
     
     ##Download Novabench
 
-    Write-Host -f cyan "`n Downloading Novabench from the Novabench CDN, this may take awhile.  You will see multiple progress indicators. `n"
+    Write-Host -f White "`n Downloading Novabench from the Novabench CDN, this may take awhile.  You will see multiple progress indicators. `n"
+    Write-Host -f White "`n You'll have to wait until the buffer counter writes about 4,700,000,000 bytes`n"
     ## This is the old download command
     ##  Invoke-WebRequest -Uri 'https://cdn.novabench.com/novabench.msi' -OutFile 'C:\novabench.msi'
 
@@ -216,7 +217,7 @@ else
     Receive-Job -Job $job
     Remove-Job -Job $job
 
-    Write-Host -f cyan "`n Download of Novabench is complete.  Begin installation of Novabench."
+    Write-Host -f cyan "`n Download of Novabench is complete.  Begin installation of Novabench. `n"
 
     ## Install NovaBench silently
     
@@ -243,7 +244,7 @@ else
     } 
     else 
     {
-        Write-Host -f yellow "`n Installation exited with code $($installer.ExitCode)."
+        Write-Host -f yellow "`n Installation of NovaBenach failed and exited with code $($installer.ExitCode)."
     }
 }
 
@@ -271,24 +272,39 @@ Write-Host -F Green "You can now manually edit the Power Plan using the shortcut
 ## Now change the file view settings to show file extensions
 try {
     Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "HideFileExt" -Value 0
-    Write-Host -F white "`n File extensions are now visible."
+    Write-Host -F white "`n File extensions are now visible in Windows File Explorer."
 } catch {
-    Write-Host -F Magenta "Failed to make file extensions visible: $($_.Exception.Message)"
+    Write-Host -F Magenta "Failed to make file extensions visible in Windows File Explorer: $($_.Exception.Message)"
 }
 
 
 ## Now change the file view settings to show hidden files
 try {
     Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name Hidden -Value 1
-    Write-Host -F white "`n Hidden files are now visible."
+    Write-Host -F white "`n Hidden files are now visible in Windows File Explorer."
 } catch {
-    Write-Host -F Magenta "Failed to make hidden files visible: $($_.Exception.Message)"
+    Write-Host -F Magenta "Failed to make hidden files visible in Windows File Explorer: $($_.Exception.Message)"
 }
 
 
 ## Force a restart of file explorer to see the last few settings take affect.  This command may pop up a file explorer window.
-Stop-Process -Name explorer -Force
-Start-Process explorer.exe
+
+
+## Close File Explorer windows cleanly via COM.  This avoids having to use the Stop-Process command, which sucked.
+
+## We want to close open File Explorer windows without killing PowerShell shell
+## So we are starting a new File Explorer and then immediately killing the object.
+
+Write-Host -F White "`n Refreshing File Explorer to kick in the new File Explorer settings we just made"
+$shell = New-Object -ComObject Shell.Application
+@($shell.Windows()) | ForEach-Object { $_.Quit() }
+Write-Host -F White "`n You should no longer see any File Explorer windows open, but hidden files and file extensions should now be visible"
+
+## Old original code that put a file explorer window on the screen that blocked everything
+## Stop-Process -Name explorer -Force
+## Start-Process explorer.exe
+
+Write-Host -f white "`n Checking to see if LibreOffice is installed."
 
 ## Adjust default file saving formats in LibreOffice
 ## Only run the next portion of code if LibreOffice has already been installed
@@ -494,7 +510,7 @@ else
 ## If the computer is a specific make of Dell, attempt to download the Intel graphics drivers and install them
 
 
-Write-host -F White "`n Begin download of Intel graphics drivers.  First we need to check the make and model of the CPU"
+Write-host -F White "`n Moving on to checking for Intel graphics drivers.  First we need to check the make and model of the CPU"
 
 $ComputerInfo = Get-CimInstance -ClassName Win32_ComputerSystem
 $Make  = $ComputerInfo.Manufacturer
