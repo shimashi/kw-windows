@@ -74,7 +74,7 @@ else
 {
     ## This will run if OneDrive is already installed.  It will remove OneDrive.
 
-    Write-Host -f cyan "`n OneDrive is present and needs to be uninstalled... Accept any UAC prompts about OneDrive to remove it"
+    Write-Host -f cyan "`n OneDrive is present and needs to be uninstalled."
     C:\Windows\System32\OneDriveSetup.exe /uninstall
     Write-Host -f Green "`n OneDrive has been sucessfully removed."
 }
@@ -93,28 +93,29 @@ else
     Write-Host -f cyan "`n This computer is not set the Eastern time zone.  Adjusting the time zone to be (UTC-05:00) Eastern Time (US & Canada)."
     ##start ms-settings:dateandtime
     Set-TimeZone -Id "Eastern Standard Time" -PassThru
-    Write-Host -F White "`n Checking to see if the time zone adjustment worked, andcomputer will automatically enable Daylight Saving Time... `n"
+    Write-Host -F White "`n Checking to see if the time zone adjustment worked, and automatically enable Daylight Saving Time."
+    
     $tz = Get-TimeZone
     $regPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation'
     $dstDisabled = (Get-ItemProperty -Path $regPath -Name 'DynamicDaylightTimeDisabled' -ErrorAction SilentlyContinue).DynamicDaylightTimeDisabled
     if (-not $tz.SupportsDaylightSavingTime -or $dstDisabled -eq 1) 
         {
             Set-TimeZone -Id "Eastern Standard Time" -PassThru
-            Write-Host -F Green "`n Daylight Saving Time adjustment is now enabled."
+            Write-Host -F Cyan "`n Daylight Saving Time adjustment is now enabled."
         }
     else 
         {
-            Write-Host -F Green "`n Daylight Saving Time is already supported and enabled."
+            Write-Host -F White "`n Daylight Saving Time is already supported and enabled."
         }
     } # end initial else statement
 # Print out the time zone information again
-Write-Host -F White "`n Here is the current time zone information:"
+Write-Host -F Green "`n Here is the current time zone information: `n"
 Get-TimeZone
 
 ## Place a shortcut to the script to install and update apps on the current user's Desktop
 ## This way, whenever a user wants to update all applications, they just need to run the script
 
-Write-host -f White "`n Checking to see if C:\KindWorksScripts already exists"
+Write-host -f White "`n Checking to see if the C:\KindWorksScripts folder already exists"
 if (Test-Path "C:\KindWorksScripts") 
 {
     Write-Host -f Green "`n The folder C:\KindWorksScripts already exists on this computer.  Proceeding with the rest of the script."
@@ -126,14 +127,14 @@ else
 }
 
 
-Write-host -f White "`n Check to see if a shortcut to the Update Apps CMD script exists on this users desktop."
+Write-host -f White "`n Check to see if a shortcut to the Update Apps CMD script exists."
 if (Test-Path "C:\Users\$env:USERNAME\Desktop\Update Apps.cmd.lnk") 
 {
-    Write-Host -f Green "`n A shortcut to the Update Apps CMD script already exists on the users Desktop.  Proceeding with script"
+    Write-Host -f Green "`n A shortcut to the Update Apps CMD script already exists on the Desktop.  Proceeding with script"
 } 
 else 
 {
-    Write-Host -f cyan "`n A shortcut to the Update Apps CMD script does not exist on the users Desktop.  Creating a shortcut now"
+    Write-Host -f cyan "`n A shortcut to the Update Apps CMD script does not exist on the Desktop.  Creating a shortcut now"
 
     #define the path to the update script
     $targetPath = "C:\KindWorksScripts\Update Apps.cmd"
@@ -154,7 +155,6 @@ else
     #Use a normal window style (you can change this if needed).
     $shortcut.WindowStyle = 1
     $shortcut.Save()
-
 }
 
 
@@ -176,6 +176,9 @@ foreach ($application in $applications) {
 ## Check to see if Novabench is already installed by checking for the file "C:\Program Files\Novabench\Novabench.exe"
 
 Write-host -f Yellow "`n Novabench `n"
+
+Write-host -f White "`n Checking to make sure you're on the latest version of Novabench by checking for an upgrade `n"
+
 if (Test-Path "C:\Program Files\Novabench\Novabench.exe") 
 {
     Write-Host -f Green "`n Novabench has already been installed. `n"
@@ -187,7 +190,9 @@ else
     ##Download Novabench
 
     Write-Host -f White "`n Downloading Novabench from the Novabench CDN, this may take awhile.  You will see multiple progress indicators. `n"
-    Write-Host -f White "`n You'll have to wait until the buffer counter writes about 4,700,000,000 bytes`n"
+    Write-Host -f White "`n You'll have to wait until the number of bytes written to the writing stream request reaches about 4,700,000,000 `n"
+    Write-Host -f White "`n Then you'll have to wait until Novabench installs`n"
+    
     ## This is the old download command
     ##  Invoke-WebRequest -Uri 'https://cdn.novabench.com/novabench.msi' -OutFile 'C:\novabench.msi'
 
@@ -244,11 +249,13 @@ else
     } 
     else 
     {
-        Write-Host -f yellow "`n Installation of NovaBenach failed and exited with code $($installer.ExitCode)."
+        Write-Host -f magenta "`n Installation of NovaBenach failed and exited with code $($installer.ExitCode)."
     }
 }
 
 # Place a shortcut on the Desktop to the Edit Power Plan Settings tab of Control Panel
+
+Write-Host -F White "`n Creating a shortcut on the Desktop labeled Edit Power Plan.lnk to enable power plan setting changes"
 
 # Get the current user's Desktop path
 $DesktopPath = [Environment]::GetFolderPath('Desktop')
@@ -267,7 +274,7 @@ $Shortcut.IconLocation = "powercpl.dll,0"
 # Save the shortcut file to the desktop
 $Shortcut.Save()
 
-Write-Host -F Green "You can now manually edit the Power Plan using the shortcut on the Desktop labeled Edit Power Plan.lnk"
+Write-Host -F Green "`n You can now manually edit the Power Plan using the shortcut on the Desktop labeled Edit Power Plan.lnk"
 
 ## Now change the file view settings to show file extensions
 try {
@@ -792,12 +799,14 @@ $desktopPaths = @(
 $keepShortcut = "Update Apps.cmd.lnk"
 $keepshortcut2 = "Edit Power Plan.lnk"
 
-foreach ($path in $desktopPaths) {
+foreach ($path in $desktopPaths) 
+{
 
     # Get all .lnk files, including hidden/system
     $lnkFiles = Get-ChildItem -Path $path -Filter *.lnk -Force -ErrorAction SilentlyContinue
 
-    foreach ($file in $lnkFiles) {
+    foreach ($file in $lnkFiles) 
+    {
 
         # Skip folders (shouldn't match *.lnk, but extra safety)
         if ($file.PSIsContainer) {
@@ -819,10 +828,13 @@ foreach ($path in $desktopPaths) {
             Remove-Item -Path $file.FullName -Force
             Write-Host "Deleted: $($file.FullName)"
         }
-        catch {
-            Write-Warning "Could not delete: $($file.FullName) — $_"
+
+        catch 
+        {
+            Write-Warning "Could not delete: $($file.FullName) - $_"
         }
-    }
+        
+    } ## End for each loop
 }
 
 ## Erase the original downloaded GitHub files off the desktop if they exist
