@@ -278,33 +278,35 @@ $Shortcut.Save()
 # Turn off the display after 10 minutes if the computer is on battery
 powercfg.exe /change monitor-timeout-dc 10
 
+Write-Host -F Green "`n Computer has been configured to turn off the monitor after 10 minutes if on battery power."
+
 # Turn off display after 25 minutes if the computer plugged in
 powercfg.exe /change monitor-timeout-ac 25
 
-Write-Host -F Green "`n Computer has been configured to turn off the monitor after 25 minutes."
+Write-Host -F Green "`n Computer has been configured to turn off the monitor after 25 minutes if plugged in."
 
-Write-Host -F White "`n Optionally, You can manually edit the Power Plan using the shortcut on the Desktop labeled Edit Power Plan.lnk"
+Write-Host -F White "`n Optionally, You can manually edit the Power Plan using the shortcut on the Desktop labeled Edit Power Plan.lnk `n"
 
 ## Now change the file view settings to show file extensions
 try {
     Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "HideFileExt" -Value 0
-    Write-Host -F white "`n File extensions are now visible in Windows File Explorer."
+    Write-Host -F Green "`n File extensions are now visible in Windows File Explorer."
 } catch {
-    Write-Host -F Magenta "Failed to make file extensions visible in Windows File Explorer: $($_.Exception.Message)"
+    Write-Host -F Magenta "`n Failed to make file extensions visible in Windows File Explorer: $($_.Exception.Message)"
 }
 
 
 ## Now change the file view settings to show hidden files
 try {
     Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name Hidden -Value 1
-    Write-Host -F white "`n Hidden files are now visible in Windows File Explorer."
+    Write-Host -F Green "`n Hidden files are now visible in Windows File Explorer."
 } catch {
-    Write-Host -F Magenta "Failed to make hidden files visible in Windows File Explorer: $($_.Exception.Message)"
+    Write-Host -F Magenta "`n Failed to make hidden files visible in Windows File Explorer: $($_.Exception.Message)"
 }
 
 ## We will force a restart of file explorer later, in the Bootup Bypass script, to see the last few settings take affect.  This is becasue we want to avoid starting Explorer.exe in admin mode.
 
-Write-Host -f white "`n Checking to see if LibreOffice is installed."
+Write-Host -f white "`n`n Checking to see if LibreOffice is installed."
 
 ## Adjust default file saving formats in LibreOffice
 ## Only run the next portion of code if LibreOffice has already been installed
@@ -343,9 +345,8 @@ else
 ## Updates OS recovery plugins
 ## Updates the memory card reader drivers
 ## Other data protection driver updates
-## This section is somewhat experimental as of Dec 2026
 
-Write-Host -f White "`n Moving on to Dell Support Assist application checking..."
+Write-Host -f White "`n`n Moving on to Dell Support Assist application checking..."
 
 $InstallerUrl = "https://downloads.dell.com/serviceability/catalog/SupportAssistBusinessInstaller.exe"
 $WorkDir = "C:\Temp\DellSupportAssist"
@@ -372,28 +373,31 @@ if ($manufacturer -notmatch "(?i)^Dell") {
 }
 
 ## Check to see if Dell Support Assisst is already installed
-else
-{
-    ## The computer is a Dell computer, but let's checkto see if Dell Support Assist is already installed
+else {
+    # Check if Dell SupportAssist is already installed
     $dellpaths = @(
-    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
-    'HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
     )
 
     $SupportAssistisInstalled = [bool](
-    Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
-        Where-Object { $_.DisplayName -like '*SupportAssist*' }
+        Get-ItemProperty -Path $dellpaths -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.PSObject.Properties['DisplayName'] -and
+                $_.DisplayName -like '*SupportAssist*'
+            }
     )
-    
-    Write-Host -F Green "The value of SupportAssistisInstalled is " -NoNewline
-    Write-Host -F Cyan $SupportAssistisInstalled"
-}
 
+    ## These two lines are just for error checking purposes, can delete later
+    ## Write-Host -F Green "`n The value of SupportAssistisInstalled is " -NoNewline
+    ## Write-Host -F Cyan $SupportAssistisInstalled
+}
 
 if ($SupportAssistisInstalled -eq $true)
 {
-    Write-Host -F White "`n Dell Support Assist is already installed on this computer"
+    Write-Host -F White "`n Dell Support Assist is already installed on this computer `n"
 }
+
 ## The below code will only be run if the computer manufacturer is determined to be dell
 else
     {
@@ -492,7 +496,8 @@ else
             Select-Object -First 1
 
         $updatesFound = $false
-        if ($latestReport) {
+        if ($latestReport) 
+        {
             [xml]$scanXml = Get-Content -Path $latestReport.FullName
             # Inspect XML content/nodes for available updates; fallback to text check if schema varies
             $rawXml = Get-Content -Path $latestReport.FullName -Raw
@@ -500,15 +505,19 @@ else
                 $updatesFound = $true
             }
         }
-        else {
+
+        else 
+        {
             Write-Warning "No Dell Supportassist scan result XML found in '$workDir'. Proceeding to check/apply updates."
             $updatesFound = $true
         }
+
 
         if (-not $updatesFound) {
             Write-Output "Dell SupportAssist Scan completed: no software updates discovered. Nothing to install."
         }
 
+        
         # 5. Install discovered updates (SupportAssist CLI does not expose a dedicated no-reboot flag)
         Write-Host -F Green "`n Dell SupportAssist software updates detected. Starting SupportAssist update installation..."
         $installProc = Start-Process -FilePath $saExePath `
@@ -522,6 +531,7 @@ else
         Write-Host -F White "'n Deleting SupportAssistBusinessInstaller.exe in C:\Temp\DellSupportAssist "
         Remove-Item -Path "C:\Temp\DellSupportAssist" -Recurse -Force
         Write-Host -F Green "'n All files in C:\Temp\DellSupportAssist have been sucessfully deleted"
+        
         ## Done with Dell SupportAssist software installation and updates
 
     }## End else statement - run this code only if the SupportAssist downloaded sucessfully
@@ -539,9 +549,9 @@ $ComputerInfo = Get-CimInstance -ClassName Win32_ComputerSystem
 $Make  = $ComputerInfo.Manufacturer
 $Model = $ComputerInfo.Model
 
-Write-Host -F White "`n The make of the laptop is " -NoNewline
+Write-Host -F White "`n     The make of the laptop is " -NoNewline
 Write-Host -F Green "$Make"
-Write-Host -F White "`n The model is " -NoNewline
+Write-Host -F White "`n     The model is " -NoNewline
 Write-Host -F Green "$Model"
 
 ## Determine what generation of Intel processor you have
@@ -559,12 +569,12 @@ else {
     Write-Host -F Magenta "`n Your computer may be using a newer Intel Core or Core Ultra naming scheme, a Celeron/Pentium/Xeon chip, or a non-Intel processor.  Skip downloading Intel GPU drivers"
 }
 
-Write-Host -F White "`n The CPU name is " -NoNewline
+Write-Host -F White "`n     The CPU name is " -NoNewline
 Write-Host -F Green "$CpuName"
-Write-Host -F White "`n The Intel CPU generation is " -NoNewline
+Write-Host -F White "`n     The Intel CPU generation is " -NoNewline
 Write-Host -F Green "$IntelGen"
 
-Write-host -F White "`n Check if the graphics processor - GPU - maps to Intel's processor graphics families"
+Write-host -F White "`n Check if the graphics processor - the GPU - maps to one of Intel's processor graphics families"
 
 $IntelGraphicsFamily = (Get-CimInstance -ClassName Win32_VideoController |
     Where-Object { $_.AdapterCompatibility -like '*Intel*' -or $_.Name -like '*Intel*' } |
@@ -572,7 +582,7 @@ $IntelGraphicsFamily = (Get-CimInstance -ClassName Win32_VideoController |
 
 if ($IntelGraphicsFamily)
 {
-    Write-host -F White "`n This computer uses the " -NoNewline
+    Write-host -F White "`n     This computer uses the " -NoNewline
     Write-Host -F Green  $IntelGraphicsFamily -NoNewline
     Write-host -F White " family of graphics processors `n"
 }
@@ -599,6 +609,7 @@ if (
     $IntelGen -le 10
 )
 {
+    Write-Host -F White "`n Criteria matches - begin download and install of Intel graphics drivers"
     $DownloadDir = 'C:\Temp\IntelDriver'
     New-Item -Path $DownloadDir -ItemType Directory -Force | Out-Null
     
@@ -607,7 +618,12 @@ if (
     $OutFile = Join-Path -Path $DownloadDir -ChildPath 'gfx_win_101.2145.exe'
 
     Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing
+
+    Write-Host -F White "`n Begin installation of Intel graphics driver app"
+
     Start-Process -FilePath $OutFile -Wait
+
+    Write-Host -F White "`n Intel graphics driver app installation completed"
 }
 
 ## These are just extra debug statements for Intel Graphics driver checking
