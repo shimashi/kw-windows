@@ -601,7 +601,45 @@ else
 ## The goal here is to simply identify any Dell machine with a 7thâ€“10th Gen Intel processor running Intel integrated graphics supported by 31.0.101.2145
 ## Checking $Make, $IntelGen, and an Intel graphics prefix avoids havling to list all Dell models, because Win32_VideoController.Name strings vary
 
-if (
+## Check to see if Intel graphics drivers are already installed
+
+# Check if Intel graphics driver / installer software is installed
+$intelPaths = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+
+$hasIntelUninstallEntry = [bool](
+    Get-ItemProperty -Path $intelPaths -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.PSObject.Properties['DisplayName'] -and
+            $_.DisplayName -like '*Intel*Graphics*'
+        }
+)
+
+$hasIntelGraphicsDevice = [bool](
+    Get-PnpDevice -ErrorAction SilentlyContinue |
+        Where-Object {
+            ($_.PSObject.Properties['Class'] -and $_.Class -in @('Display', 'SoftwareComponent')) -and
+            ($_.PSObject.Properties['Manufacturer'] -and $_.Manufacturer -like '*Intel*') -and
+            ($_.PSObject.Properties['FriendlyName'] -and $_.FriendlyName -like '*Graphics*')
+        }
+)
+
+## Set this variable to true if it is likely Intel graphics drivers are already installed
+$IntelGraphicsDriverInstalled = $hasIntelUninstallEntry -or $hasIntelGraphicsDevice
+
+## These statements are needed for error checking, and can be safely deleted
+## Write-Host -F Green "`n The value of IntelGraphicsDriverInstalled is " -NoNewline
+## Write-Host -F Cyan $IntelGraphicsDriverInstalled
+
+if ($IntelGraphicsDriverInstalled -eq $True)
+{
+    Write-Host -F White "`n Intel graphics drivers are already installed on this computer"
+}
+
+
+elseif (
     $Make -eq 'Dell Inc.' -and
     $IntelGraphicsFamily -like 'Intel*' -and
     $IntelGraphicsFamily -notlike '*Arc*' -and
