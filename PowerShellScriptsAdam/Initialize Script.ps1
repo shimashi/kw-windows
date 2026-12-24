@@ -363,24 +363,33 @@ if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Adm
 
 # 2. Check hardware manufacturer
 $computerSystem = Get-CimInstance -ClassName Win32_ComputerSystem
-$manufacturer   = $computerSystem.Manufacturer.Trim()
+$global:manufacturer   = $computerSystem.Manufacturer.Trim()
 Write-Host -F Green "`n The detected Manufacturer of this computer is: " -NoNewline
 Write-Host -F Cyan "$manufacturer"
 
-if ($manufacturer -notmatch "(?i)^Dell") {
+## Define global variable
+$global:SupportAssistisInstalled = $False
+
+
+## Check to see if the manufacturer of the computer is Dell
+if ($manufacturer -notmatch "(?i)^Dell") 
+{
     Write-Host -F Magenta "`n This computer is not manufactured by Dell. Skipping the Dell SupportAssist installation."
     [bool]$SkipDellSupportAssist = $true
 }
 
-## Check to see if Dell Support Assisst is already installed
-else {
+
+## The computer is Dell, so check to see if Dell Support Assisst is already installed
+
+else 
+{
     # Check if Dell SupportAssist is already installed
     $dellpaths = @(
         'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
         'HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
     )
 
-    $SupportAssistisInstalled = [bool](
+    $global:SupportAssistisInstalled = [bool](
         Get-ItemProperty -Path $dellpaths -ErrorAction SilentlyContinue |
             Where-Object {
                 $_.PSObject.Properties['DisplayName'] -and
@@ -389,69 +398,73 @@ else {
     )
 
     ## These two lines are just for error checking purposes, can delete later
-    ## Write-Host -F Green "`n The value of SupportAssistisInstalled is " -NoNewline
-    ## Write-Host -F Cyan $SupportAssistisInstalled
+    Write-Host -F Green "`n The value of SupportAssistisInstalled is " -NoNewline
+    Write-Host -F Cyan $global:SupportAssistisInstalled
 }
 
-if ($SupportAssistisInstalled -eq $true)
+
+if ($global:SupportAssistisInstalled -eq $true)
 {
     Write-Host -F White "`n Dell Support Assist is already installed on this computer `n"
 }
 
-## The below code will only be run if the computer manufacturer is determined to be dell
-else
+## The below code will only be run if the computer manufacturer is determined to be Dell, and SupportAssist is not present
+elseif (($global:manufacturer -like "Dell*") -and (-not $global:SupportAssistisInstalled))
     {
 
-    Write-Host -F White "`n Since this is a Dell computer, proceeding with the Dell SupportAssist application download and installation"
+        Write-Host -F White "`n Since this is a Dell computer, proceeding with the Dell SupportAssist application download and installation"
 
-    # 3. Prepare working directory and paths
-    if (-not (Test-Path -Path $WorkDir)) {
-        New-Item -Path $WorkDir -ItemType Directory -Force | Out-Null
-    }
-
-    $installerPath = Join-Path -Path $WorkDir -ChildPath "SupportAssistInstaller.exe"
-    $logPath       = Join-Path -Path $WorkDir -ChildPath "SupportAssist_Install.log"
-
-    # Enforce TLS 1.2+ for modern HTTPS endpoints
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
-
-    # 4. Download installer reliably
-    Write-Host -F White "`n Dell SupportAssist app will now be downloaded.  It is about 350MB in size.  This may take awhile."
-    Write-Host -F White "`n Downloading Dell SupportAssist installer from $InstallerUrl..."
-    Invoke-WebRequest -Uri $InstallerUrl -OutFile $installerPath -UseBasicParsing
-
-
-    ## Test to see if the Dell SupportAssist application failed to download properly
-    if (-not (Test-Path -Path $installerPath) -or ((Get-Item $installerPath).Length -eq 0)) 
-    {
-        Write-Error "Dell SupportAssist Download failed or produced an empty file at $installerPath."
-        Write-Host -R Magenta "`n The Dell SupportAssist application failed to download, or downloaded an empty file"
-    }
-
-    ## Run this code only if the SupportAssistant downloaded sucessfully
-    else
-    {
-
-        # 5. Execute silent installation and wait for completion
-        # Dell installers commonly accept /S (or /s) for silent execution; log output is captured for troubleshooting.
-        $installArgs = "/S"
-        Write-Host -F White "`n Starting silent installation of Dell SupportAssist app (Log: $logPath)..."
-
-        $process = Start-Process -FilePath $installerPath -ArgumentList $installArgs -Wait -PassThru -NoNewWindow
-        $exitCode = $process.ExitCode
-
-        switch ($exitCode) {
-            0 {
-                Write-Host -F Green "`n Dell SupportAssist app installed successfully.  Next step is checking for Intel graphics drivers. "
-            }
-            3010 {
-                Write-Warning "Dell SupportAssist installed successfully, but a system reboot is required (Exit Code 3010)."
-            }
-            default {
-                Write-Error "Dell SupportAssist installation exited with code $exitCode. Check $logPath or Dell installer logs for details."
-                exit $exitCode
-            }
+        ## Prepare working directory and paths
+        if (-not (Test-Path -Path $WorkDir)) 
+        {
+            New-Item -Path $WorkDir -ItemType Directory -Force | Out-Null
         }
+
+        $installerPath = Join-Path -Path $WorkDir -ChildPath "SupportAssistInstaller.exe"
+        $logPath       = Join-Path -Path $WorkDir -ChildPath "SupportAssist_Install.log"
+
+        ## Enforce TLS 1.2+ for modern HTTPS endpoints
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
+
+        ## Download installer reliably
+        Write-Host -F White "`n Dell SupportAssist app will now be downloaded.  It is about 350MB in size.  This may take awhile."
+        Write-Host -F White "`n Downloading Dell SupportAssist installer from $InstallerUrl..."
+        Invoke-WebRequest -Uri $InstallerUrl -OutFile $installerPath -UseBasicParsing
+
+
+        ## Test to see if the Dell SupportAssist application failed to download properly
+        if (-not (Test-Path -Path $installerPath) -or ((Get-Item $installerPath).Length -eq 0)) 
+        {
+            Write-Error "Dell SupportAssist Download failed or produced an empty file at $installerPath."
+            Write-Host -R Magenta "`n The Dell SupportAssist application failed to download, or downloaded an empty file"
+        }
+
+        ## Run this code only if the SupportAssistant downloaded sucessfully
+        else
+        {
+            ## Execute silent installation and wait for completion
+            ## Dell installers commonly accept /S (or /s) for silent execution; log output is captured for troubleshooting.
+            $installArgs = "/S"
+            Write-Host -F White "`n Starting silent installation of Dell SupportAssist app (Log: $logPath)..."
+
+            $process = Start-Process -FilePath $installerPath -ArgumentList $installArgs -Wait -PassThru -NoNewWindow
+            $exitCode = $process.ExitCode
+
+            switch ($exitCode) 
+            {
+                0 {
+                    Write-Host -F Green "`n Dell SupportAssist app installed successfully.  Next step is checking for Intel graphics drivers. "
+                  }
+                
+                3010 {
+                        Write-Warning "Dell SupportAssist installed successfully, but a system reboot is required (Exit Code 3010)."
+                     }
+
+                default {
+                            Write-Error "Dell SupportAssist installation exited with code $exitCode. Check $logPath or Dell installer logs for details."
+                            
+                        }
+            } ## End the switch statement
 
         ## Now we have to run supportassist and run a system scan and check for new Dell drivers
 
