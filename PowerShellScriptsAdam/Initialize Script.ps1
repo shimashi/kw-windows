@@ -371,6 +371,29 @@ if ($manufacturer -notmatch "(?i)^Dell") {
     [bool]$SkipDellSupportAssist = $true
 }
 
+## Check to see if Dell Support Assisst is already installed
+else
+{
+    ## The computer is a Dell computer, but let's checkto see if Dell Support Assist is already installed
+    $dellpaths = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+    'HKLM:\SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    )
+
+    $SupportAssistisInstalled = [bool](
+    Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -like '*SupportAssist*' }
+    )
+    
+    Write-Host -F Green "The value of SupportAssistisInstalled is " -NoNewline
+    Write-Host -F Cyan $SupportAssistisInstalled"
+}
+
+
+if ($SupportAssistisInstalled -eq $true)
+{
+    Write-Host -F White "`n Dell Support Assist is already installed on this computer"
+}
 ## The below code will only be run if the computer manufacturer is determined to be dell
 else
     {
