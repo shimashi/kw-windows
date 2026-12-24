@@ -183,46 +183,36 @@ if (Test-Path "C:\Program Files\Novabench\Novabench.exe")
 {
     Write-Host -f Green "`n Novabench has already been installed. `n"
 } 
+
 else 
 {
+    ## The computer does not have Novabench.  Download and install Novabench
+    
     Write-Host -f cyan "`n Novabench has not been installed.  Installing it now"
     
     ##Download Novabench
 
-    Write-Host -f White "`n Downloading Novabench from the Novabench CDN, this may take awhile.  You will see multiple progress indicators. `n"
-    Write-Host -f White "`n You'll have to wait until the number of bytes written to the writing stream request reaches about 4,700,000,000 `n"
-    Write-Host -f White "`n Then you'll have to wait until Novabench installs`n"
+    Write-Host -f White "`n Downloading Novabench from the Novabench CDN, this may take awhile."
     
-    ## This is the old download command
-    ##  Invoke-WebRequest -Uri 'https://cdn.novabench.com/novabench.msi' -OutFile 'C:\novabench.msi'
+    Write-Host -F White "`n You will see multiple progress indicators. `n"
+    
+    Write-Host -f White "`n Then you'll have to wait until Novabench installs`n"
 
-    $uri = 'https://cdn.novabench.com/novabench.msi'
+    ## Set the URL for downloading Novabench
+    $uri     = 'https://cdn.novabench.com/novabench.msi'
+
+    ## Set the temporary file location for the Novabench executable
     $outFile = 'C:\novabench.msi'
 
-    $job = Start-Job -ScriptBlock {
-        param($u, $o)
-        Invoke-WebRequest -Uri $u -OutFile $o
-    } -ArgumentList $uri, $outFile
-
-    $spinner = @('|', '/', '-', '\')
-    $i = 0
-
-    while ($job.State -eq 'Running') {
-        $sizeMb = if (Test-Path -LiteralPath $outFile) {
-            [Math]::Round((Get-Item -LiteralPath $outFile).Length / 1MB, 1)
-        } else { 0.0 }
-
-        $frame = $spinner[$i % $spinner.Length]
-        Write-Host "`r$frame Downloading NovaBench... ${sizeMb} MB" -NoNewline
-        $i++
-        Start-Sleep -Milliseconds 150
+    # -f fails on HTTP errors, -L follows CDN redirects, -# shows a compact progress bar
+    & curl.exe -fL -# -o $outFile $uri
+    if ($LASTEXITCODE -ne 0) 
+    {
+        throw "curl.exe failed with exit code $LASTEXITCODE"
+        Write-Host -F Magenta "`n Novabench did not download properly using a curl command "
     }
 
-    Write-Host ""
-    Receive-Job -Job $job
-    Remove-Job -Job $job
-
-    Write-Host -f cyan "`n Download of Novabench is complete.  Begin installation of Novabench. `n"
+    Write-Host -ForegroundColor Cyan "`n Download of NovaBench is complete. Begin installation of NovaBench.`n"
 
     ## Install NovaBench silently
     
@@ -251,7 +241,7 @@ else
     {
         Write-Host -f magenta "`n Installation of NovaBenach failed and exited with code $($installer.ExitCode)."
     }
-}
+} ## End else statement where we download and install Novabench
 
 # Place a shortcut on the Desktop to the Edit Power Plan Settings tab of Control Panel
 
@@ -274,7 +264,15 @@ $Shortcut.IconLocation = "powercpl.dll,0"
 # Save the shortcut file to the desktop
 $Shortcut.Save()
 
-Write-Host -F Green "`n You can now manually edit the Power Plan using the shortcut on the Desktop labeled Edit Power Plan.lnk"
+# Turn off the display after 10 minutes if the computer is on battery
+powercfg.exe /change monitor-timeout-dc 10
+
+# Turn off display after 25 minutes if the computer plugged in
+powercfg.exe /change monitor-timeout-ac 25
+
+Write-Host -F Green "`n Computer has been configured to turn off the monitor after 25 minutes."
+
+Write-Host -F White "`n Optionally, You can manually edit the Power Plan using the shortcut on the Desktop labeled Edit Power Plan.lnk"
 
 ## Now change the file view settings to show file extensions
 try {
