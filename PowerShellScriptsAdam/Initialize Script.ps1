@@ -215,8 +215,10 @@ else
     Write-Host -ForegroundColor Cyan "`n Download of NovaBench is complete. Begin installation of NovaBench.`n"
 
     ## Install NovaBench silently
-    
+
+    ## /i installs, /qn supresses the UI, Start-Process -PassThru returns the process object immediately without waiting.
     $installer = Start-Process -FilePath "msiexec.exe" -ArgumentList "/i", "C:\novabench.msi", "/qn" -PassThru
+    
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $spinner = @('|', '/', '-', '\')
     $i = 0
@@ -233,13 +235,22 @@ else
     $stopwatch.Stop()
     Write-Host "`r                                              `r" -NoNewline
 
+    
+    Write-Host -F Green "`n Novabench installer exit code is " -NoNewline
+    Write-Host -F Cyan $installer.ExitCode
+    
     if ($installer.ExitCode -eq 0) 
     {
         Write-Host -f Green "`n Installation of Novabench is complete. `n"
+        
+        Write-Host -f Cyan "`n NovaBench installed; a reboot is required if exit code is 3010 `n"
+        Write-Host -f Green "`n NovaBench installer initiated a reboot if exit code is 1641 `n"
+        Read-Host "`n Temporary code check - Press Enter to Continue to see if this reboots or not."
     } 
     else 
     {
         Write-Host -f magenta "`n Installation of NovaBenach failed and exited with code $($installer.ExitCode)."
+        
     }
 } ## End else statement where we download and install Novabench
 
@@ -836,6 +847,14 @@ if (Test-Path $GithubfilePath) {
     Write-Host -ForegroundColor White "`n Deleting the InstallScripts.zip file off the Desktop"
     Remove-Item $GithubfilePath -Force
 }
+
+## Delete the Novabench installation file
+if (Test-Path C:\novabench.msi)
+{
+    Write-Host -ForegroundColor White "`n Deleting the Novabench.msi from the C drive"
+    Remove-Item C:\novabench.msi -Force
+}
+
 
 # Save a copy of the Windows license key in the C:\KindworksScripts folder
 Write-Host -F White "`n Saving a copy of the Windows License key to C:\KindworksScripts\WindowsLicenseKey.txt"
